@@ -1262,6 +1262,10 @@ Reload Obsidian, disable Restricted mode if needed, and enable **Whereday Maps**
 
 ---
 
+## Support Whereday Maps
+
+Whereday Maps is open source. If it's useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/CodyBontecou) or [Ko-fi](https://ko-fi.com/codybontecou).
+
 ## License
 
 MIT
