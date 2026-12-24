@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, getProvider, resolveTileLayer, TILE_PROVIDERS } from 
 import { addBasemap } from '../src/render/basemap';
 import type { Map } from 'leaflet';
 import { tileRequests } from './host/leaflet';
-import { setPluginData } from './host/obsidian';
+import { savedData, setPluginData } from './host/obsidian';
 
 const plugin = () => new WheredayPlugin({} as App, { id: 'iso-me-maps' } as PluginManifest);
 
@@ -27,7 +27,7 @@ test('fresh and empty installs default to local overlays, with no tile factory c
 });
 
 test('all explicitly saved presets and URLs survive new local-only defaults', async () => {
-  for (const preset of TILE_PROVIDERS.filter(p => p.id !== 'custom')) {
+  for (const preset of TILE_PROVIDERS.filter(p => p.id !== 'custom' && !p.id.startsWith('carto-'))) {
     setPluginData({ tileProvider: preset.id, tileUrl: preset.url, tileAttribution: preset.attribution, exportsFolder: 'exports' });
     const instance = plugin();
     await instance.loadSettings();
@@ -46,14 +46,37 @@ test('a saved online preset without URL receives that preset rather than the emp
   assert.equal(resolveTileLayer(instance.settings).enabled, true);
 });
 
-test('pre-dropdown Carto installs retain their URL and attribution', async () => {
-  const carto = getProvider('carto-voyager');
-  setPluginData({ tileUrl: carto.url, tileAttribution: carto.attribution });
-  const instance = plugin();
-  await instance.loadSettings();
-  assert.equal(instance.settings.tileProvider, 'carto-voyager');
-  assert.equal(instance.settings.tileUrl, carto.url);
-  assert.equal(instance.settings.tileAttribution, carto.attribution);
+test('keyless Carto installs, with or without a saved provider or URL, move to OpenStreetMap', async () => {
+  const osm = getProvider('osm');
+  for (const id of ['carto-voyager', 'carto-positron', 'carto-dark-matter'] as const) {
+    const carto = getProvider(id);
+    for (const data of [{ tileProvider: id, tileUrl: carto.url, tileAttribution: carto.attribution }, { tileUrl: carto.url, tileAttribution: carto.attribution }, { tileProvider: id }]) {
+      setPluginData({ ...data, exportsFolder: 'exports' });
+      const instance = plugin();
+      await instance.loadSettings();
+      assert.equal(instance.settings.tileProvider, 'osm');
+      assert.equal(instance.settings.tileUrl, osm.url);
+      assert.equal(instance.settings.tileAttribution, osm.attribution);
+      assert.equal(instance.settings.exportsFolder, 'exports');
+      assert.equal((savedData[savedData.length - 1] as typeof instance.settings).cartoMigrated, true);
+    }
+  }
+});
+
+test('the Carto switch runs once and never touches a keyed custom URL', async () => {
+  const carto = getProvider('carto-positron');
+  setPluginData({ tileProvider: carto.id, tileUrl: carto.url, tileAttribution: carto.attribution, cartoMigrated: true });
+  const chosen = plugin();
+  await chosen.loadSettings();
+  assert.equal(chosen.settings.tileProvider, 'carto-positron');
+  const keyed = `${carto.url}?api_key=synthetic`;
+  for (const tileProvider of ['custom', undefined, 'carto-positron']) {
+    setPluginData({ tileProvider, tileUrl: keyed });
+    const custom = plugin();
+    await custom.loadSettings();
+    assert.equal(custom.settings.tileUrl, keyed);
+    assert.notEqual(custom.settings.tileProvider, 'osm');
+  }
 });
 
 test('empty custom configuration stays tile-free, while explicit custom URL overrides work', () => {

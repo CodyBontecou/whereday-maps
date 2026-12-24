@@ -1,0 +1,33 @@
+# Creates and refreshes the daily Field Notes from a journal block.
+# Side effects: writes Whereday/Daily/2026-11-11.md and the plugin's journal-state.json in the QA vault.
+# Needs synthetic exports for 2026-11-10..12 (stops "Sample Cafe" and "Sample Park", computer timezone UTC-4);
+# "03 Views" starts with view: stay-strip, "05 Journal" has journal: true, both date: 2026-11-11.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - tap:
+      text: 03 Views
+  - await:
+      visible:
+        text: 2 stays · 24h local day
+  - tap:
+      text: 05 Journal
+  - await:
+      visible:
+        text: A day worth remembering
+  - scroll-to:
+      target:
+        text: Create or refresh daily Field Notes
+      direction: down
+  - tap:
+      text: Create or refresh daily Field Notes
+  - await:
+      visible:
+        text: Field Notes · 2026-11-11
+  - assert:
+      visible:
+        text: 09:00 AM · Sample Cafe · 2h in this day · Status unavailable
+executionPrerequisite: Obsidian desktop open on the synthetic QA vault with this
+  build enabled, left sidebar open, notes "01 Legacy", "03 Views" and "05
+  Journal" at the vault root.

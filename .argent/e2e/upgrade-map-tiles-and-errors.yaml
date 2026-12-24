@@ -1,0 +1,24 @@
+# After upgrading settings saved by 0.7.15 (keyless CARTO), maps use OpenStreetMap, and a bad view shows an error.
+# Side effects: none beyond the settings switch made when the plugin loads. Needs network for map tiles.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - tap:
+      text: 06 Errors
+  - await:
+      visible:
+        text: "Whereday: Unknown Whereday view: pie. Choose stay-strip, day-dial,
+          route-card, return-calendar, weekly-rhythm."
+  - tap:
+      text: 01 Legacy
+  - await:
+      visible:
+        text: OpenStreetMap
+  - assert:
+      hidden:
+        text: CARTO
+executionPrerequisite: Obsidian desktop open on a synthetic QA vault whose
+  settings were saved by 0.7.15 with the CARTO default, then upgraded to this
+  build. Left sidebar open; notes "01 Legacy" (iso-me map, no tile_provider) and
+  "06 Errors" (a block with view pie) at the vault root.

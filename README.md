@@ -227,7 +227,7 @@ show_routes: true
 show_stats: false
 interactive: false
 auto_fit: true
-tile_provider: carto-positron
+tile_provider: osm
 title: April trip
 ```
 ````
@@ -347,12 +347,12 @@ this plugin's tile requests, not Obsidian Sync, other plugins, or external links
 
 ### Per-map tile providers
 
-The settings tab controls the default basemap, but each map block can override it without changing any other map. If both `tile_provider` and `tile_url` are present, the custom `tile_url` wins. For example, keep Esri World Imagery as your default and switch a single map to a light Carto layer:
+The settings tab controls the default basemap, but each map block can override it without changing any other map. If both `tile_provider` and `tile_url` are present, the custom `tile_url` wins. For example, keep Esri World Imagery as your default and switch a single map to OpenStreetMap streets:
 
 ````markdown
 ```iso-me
 source: exports/city-walk.json
-tile_provider: carto-positron
+tile_provider: osm
 ```
 ````
 
@@ -539,16 +539,16 @@ Available tile provider IDs:
 
 | ID | Label | Notes |
 |---|---|---|
-| `carto-voyager` | CartoDB Voyager | Optional general-purpose map; provider may require an API key. |
-| `carto-positron` | CartoDB Positron | Light basemap. |
-| `carto-dark-matter` | CartoDB Dark Matter | Dark basemap. |
+| `carto-voyager` | CartoDB Voyager | Needs an API key; without one, tiles say "API KEY REQUIRED". |
+| `carto-positron` | CartoDB Positron | Light basemap. Needs an API key. |
+| `carto-dark-matter` | CartoDB Dark Matter | Dark basemap. Needs an API key. |
 | `opentopomap` | OpenTopoMap | Topographic map. |
 | `esri-world-imagery` | Esri World Imagery | Satellite imagery. |
-| `osm` | OpenStreetMap | Mobile only; desktop Obsidian/Electron is blocked by OSM tile server referer policy. |
+| `osm` | OpenStreetMap | Street map from volunteer-run servers with usage limits. |
 | `none` | None (local overlays only, default) | New-install default. No tile requests; visits/routes on a neutral background. |
 | `custom` | Custom | Use your own Leaflet tile URL and attribution. |
 
-Existing saved provider choices and custom URLs are preserved, including pre-dropdown installs whose provider is inferred from their saved URL. Previously saved OSM URLs are no longer silently switched to Carto. Online providers remain subject to their access/usage policies; choose None or another authorized provider if yours is unavailable.
+Existing saved provider choices and custom URLs are preserved, including pre-dropdown installs whose provider is inferred from their saved URL. The one exception: the first time 0.8.0 loads, a saved CARTO preset without an API key is switched to OpenStreetMap, because CARTO now returns "API KEY REQUIRED" tiles. Custom CARTO URLs with a key are kept, and so is any provider you choose afterwards. `tile_provider: carto-…` inside a map block is not changed. Online providers remain subject to their access/usage policies; choose None or another authorized provider if yours is unavailable.
 
 Tile setting changes apply to newly rendered maps. Already-open notes may need to be reloaded. These defaults can be overridden per map block with `tile_provider`, `tile_url`, and `tile_attribution`.
 
@@ -1217,16 +1217,16 @@ This is intentional. Outliers are always excluded from routes, distance, and ave
 
 ### Tiles say “API key required” or “Map data not yet available”
 
-Tile availability is controlled by the external provider. During desktop QA,
-the formerly default Carto endpoint returned an API-key notice. Select another provider in
-settings or set a custom URL/attribution for a service you are authorized to use.
+Tile availability is controlled by the external provider. CARTO, the default up to
+0.7.15, now needs an API key. Remove `tile_provider: carto-…` from affected map
+blocks, select another provider in settings, or set a custom URL/attribution for a service you are authorized to use.
 Esri imagery can also be unavailable at close zoom levels; try zooming out or
 setting `auto_fit: false` with a lower `zoom`. A working route overlay does not
 prove that basemap tiles are available. No provider credentials are bundled.
 
-### OpenStreetMap tiles are blank on desktop
+### OpenStreetMap tiles are blank
 
-Use CartoDB Voyager, CartoDB Positron, CartoDB Dark Matter, OpenTopoMap, Esri World Imagery, or a custom provider. OSM's standard tile servers reject desktop Obsidian/Electron requests due to referer policy.
+OpenStreetMap's servers are volunteer-run and can limit heavy use. Try again later, or choose OpenTopoMap, Esri World Imagery, or a custom provider.
 
 ### The map has the wrong timezone/day
 

@@ -51,3 +51,13 @@ test('legacy online installs retain saved URLs and custom URL inference', async 
   assert.equal(custom.settings.tileProvider, 'custom');
   assert.equal(custom.settings.tileAttribution, 'Synthetic provider');
 });
+
+test('an unknown view shows an error in the note instead of an empty block', async () => {
+  setPluginData(null);
+  await plugin().onload();
+  const el = new Element('div');
+  const children: unknown[] = [];
+  processors.get('whereday')!('source: synthetic.json\nview: pie', el, { addChild: (child: unknown) => children.push(child) });
+  assert.equal(children.length, 0);
+  assert.match(el.children[0].textContent, /Unknown Whereday view: pie/);
+});
