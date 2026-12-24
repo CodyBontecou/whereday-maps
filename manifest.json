@@ -6,5 +6,9 @@
 	"description": "Render Leaflet maps inline from Whereday (formerly iso.me) exports. Supports JSON, CSV, Markdown, Whereday GeoJSON, OwnTracks, Overland, and GPX formats with stats and duration-encoded markers.",
 	"author": "Cody Bontecou",
 	"authorUrl": "https://github.com/codybontecou",
+	"fundingUrl": {
+		"GitHub Sponsors": "https://github.com/sponsors/CodyBontecou",
+		"Ko-fi": "https://ko-fi.com/codybontecou"
+	},
 	"isDesktopOnly": false
 }
