@@ -1,4 +1,5 @@
 // Minimal Obsidian DOM host for behavior tests, not a browser/layout simulator.
+export const fakeDocument = { hidden: false, dark: false, body: { classList: { contains: (name: string) => name === 'theme-dark' && fakeDocument.dark } }, addEventListener() {}, removeEventListener() {} };
 export class Element {
   children: Element[] = [];
   attributes: Record<string, string> = {};
@@ -24,6 +25,8 @@ export class Element {
     this.children.push(child);
     return child;
   }
+  ownerDocument = fakeDocument;
+  createSvg(tag: string, options: { attr?: Record<string, string> } = {}) { const child = this.createEl(tag, { cls: options.attr?.class }); Object.assign(child.attributes, options.attr); return child; }
   createDiv(options: { cls?: string }) { return this.createEl('div', options); }
   createSpan(options: { cls?: string }) { return this.createEl('span', options); }
   empty() { this.children = []; }

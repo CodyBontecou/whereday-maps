@@ -15,7 +15,7 @@ import { isGeoJSONCollection, parseGeoJSON } from "./geojson-parser";
 import { MarkdownParseError, parseExportMarkdown } from "./markdown-parser";
 import { isOverlandJSON, parseOverland } from "./overland-parser";
 import { isOwnTracksJSON, parseOwnTracks } from "./owntracks-parser";
-import { DetectedFormat, ExportShape, LocationPoint, SkippedSource, Visit, Outing } from "./types";
+import { ExportShape, LocationPoint, SkippedSource, Visit } from "./types";
 import { parseOutings } from "./outing-parser";
 
 export interface SourceResolutionSettings {
@@ -219,7 +219,7 @@ function globSearchDepth(pattern: string): number {
 
 async function statPath(app: App, path: string): Promise<{ type: string } | null> {
 	try {
-		return (await app.vault.adapter.stat(path)) as { type: string } | null;
+		return await app.vault.adapter.stat(path);
 	} catch {
 		return null;
 	}
@@ -432,7 +432,7 @@ export async function loadExports(
 	const resolved = await expandSourceGroups(app, preprocessSourceGroups(sources, settings), settings);
 	const results = await Promise.allSettled(resolved.map((s) => loadExport(app, s.path)));
 	const loaded: ExportShape[] = [], paths: string[] = [], skipped: SkippedSource[] = [];
-	let firstError: unknown = null;
+	const errors: Error[] = [];
 	results.forEach((result, i) => {
 		const { path, found } = resolved[i];
 		if (result.status === "fulfilled") {
@@ -441,11 +441,12 @@ export async function loadExports(
 			return;
 		}
 		// A file the block names must load. One a search turned up may be any note or half-synced file.
-		if (!found) throw result.reason;
-		firstError ??= result.reason;
-		skipped.push({ path, reason: result.reason instanceof Error ? result.reason.message : String(result.reason) });
+		const error = result.reason instanceof Error ? result.reason : new Error(String(result.reason));
+		if (!found) throw error;
+		errors.push(error);
+		skipped.push({ path, reason: error.message });
 	});
-	if (!loaded.length && firstError) throw firstError;
+	if (!loaded.length && errors.length) throw errors[0];
 	const merged = mergeExports(loaded, paths);
 	if (skipped.length && merged.receipt) merged.receipt.skipped = skipped;
 	return merged;

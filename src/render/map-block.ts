@@ -20,6 +20,7 @@ import {
 	FilterState,
 } from "./controls";
 import { addBasemap } from "./basemap";
+import { isDark } from "./theme";
 import { renderOutlierMarkers } from "./outliers";
 import { outingEndpoints, renderOutingEndpoints, renderOutingSummaries } from "./outings";
 import { renderRoutePolyline } from "./routes";
@@ -171,7 +172,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 
 		if (this.cfg.view) {
 			this.archiveData = data; this.fullData = data;
-			this.widgetDispose = renderVisualization(this.containerEl, data, this.cfg, parseDay(this.selectedDay!) ?? this.referenceDate, this.settings, day => { this.selectedDay = day; });
+			this.widgetDispose = renderVisualization(this.containerEl, data, this.cfg, parseDay(this.selectedDay) ?? this.referenceDate, this.settings, day => { this.selectedDay = day; });
 			return;
 		}
 
@@ -214,6 +215,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 			this.atlasPanel = this.containerEl.createDiv({ cls: "whereday-atlas-panels" });
 		}
 		if (this.journalStore && (this.cfg.journal || this.cfg.show_review || this.cfg.show_passports || this.cfg.show_chapters || this.cfg.show_recall)) {
+			this.containerEl.addClass("wd-has-journal");
 			this.journalPanel = this.containerEl.createDiv({ cls: "wd-journal" });
 		}
 		const mapEl = this.containerEl.createDiv({ cls: "iso-me-map" });
@@ -394,12 +396,12 @@ export class MapRenderChild extends MarkdownRenderChild {
 			}
 
 			if (visits.length > 0) {
-				bounds.push(...renderVisitMarkers(target, visits, this.cfg.journal ? visit => journalColor(placeInk(visit,this.journalStore?.snapshot.places)) : this.settings.markerColor));
+				bounds.push(...renderVisitMarkers(target, visits, this.cfg.journal ? visit => journalColor(this.containerEl, placeInk(visit,this.journalStore?.snapshot.places)) : this.settings.markerColor));
 			}
 
 			if (showRoutes && cleanPoints.length > 0) {
 				bounds.push(
-					...renderRoutePolyline(target, cleanPoints, this.cfg.journal ? journalColor(2) : this.settings.routeColor),
+					...renderRoutePolyline(target, cleanPoints, this.cfg.journal ? journalColor(this.containerEl, 2) : this.settings.routeColor),
 				);
 			}
 
@@ -484,7 +486,6 @@ export class MapRenderChild extends MarkdownRenderChild {
 	}
 }
 
-function journalColor(index: number): string {
-	const dark = typeof document !== "undefined" && document.body.classList.contains("theme-dark");
-	return (dark ? ["#ECE6D8", "#F0805F", "#E0B565", "#9DC097"] : ["#1E2B45", "#C2462A", "#B7862B", "#5E7F5A"])[index];
+function journalColor(el: HTMLElement, index: number): string {
+	return (isDark(el) ? ["#ECE6D8", "#F0805F", "#E0B565", "#9DC097"] : ["#1E2B45", "#C2462A", "#B7862B", "#5E7F5A"])[index];
 }

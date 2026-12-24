@@ -35,7 +35,7 @@ function parseBool(value: string): boolean | undefined {
 
 function unquote(value: string): string {
 	if (value.startsWith('"') && value.endsWith('"')) {
-		try { const decoded = JSON.parse(value); if (typeof decoded === "string") return decoded; } catch { /* accept legacy quoted strings */ }
+		try { const decoded: unknown = JSON.parse(value); if (typeof decoded === "string") return decoded; } catch { /* accept legacy quoted strings */ }
 	}
 	return value.replace(/^["'](.*)["']$/, "$1");
 }

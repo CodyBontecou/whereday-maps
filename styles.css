@@ -1053,13 +1053,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .wd-ink-3 { --wd-place-ink: var(--wd-ink-3); }
 .iso-me-block .wd-journal { color: var(--wd-text); }
 .iso-me-block .wd-journal-header h3 { font-family: "Newsreader", Georgia, serif; font-size: clamp(1.7em, 6cqw, 2.5em); font-weight: 500; line-height: 1.12; margin: .4em 0 .8em; color: var(--wd-text); }
-.iso-me-block .wd-eyebrow { letter-spacing: .14em; font-size: .7em; font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--wd-muted); }
-.iso-me-block .wd-mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8em; font-variant-numeric: tabular-nums; }
+.iso-me-block .wd-eyebrow { letter-spacing: .14em; font-size: .7em; font-family: "IBM Plex Mono", var(--font-monospace); color: var(--wd-muted); }
+.iso-me-block .wd-mono { font-family: "IBM Plex Mono", var(--font-monospace); font-size: .8em; font-variant-numeric: tabular-nums; }
 .iso-me-block .wd-muted { color: var(--wd-muted); font-size: .85em; line-height: 1.6; }
 .iso-me-block .wd-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; }
 .iso-me-block .wd-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; min-width: 0; flex: 1 1 160px; font-size: .85em; }
 .iso-me-block .wd-field input, .iso-me-block .wd-field select { width: 100%; max-width: 100%; min-height: 44px; background: var(--wd-card); color: var(--wd-text); border: 1px solid var(--wd-border); box-shadow: none; }
-.iso-me-block .wd-field:has(input[type=checkbox]) { flex-direction: row; align-items: center; gap: 12px; }
+.iso-me-block .wd-field-check { flex-direction: row; align-items: center; gap: 12px; }
 .iso-me-block .wd-field input[type=checkbox] { width: 22px; height: 22px; min-height: 22px; flex-shrink: 0; }
 .iso-me-block .wd-journal button, .iso-me-block .wd-receipt button { white-space: normal; height: auto; min-height: 40px; margin: 4px 8px 4px 0; padding: 9px 13px; border: 1px solid var(--wd-border); border-radius: 10px; box-shadow: none; background: var(--wd-card); color: var(--wd-text); overflow-wrap: anywhere; }
 .iso-me-block .wd-journal button:active { background: var(--wd-border); }
@@ -1095,7 +1095,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 .iso-me-block.wd-appearance .iso-me-basemap-notice { color: var(--wd-muted); border-color: var(--wd-accent); }
 
-.iso-me-block:has(.wd-journal) { container-type: inline-size; }
+.iso-me-block.wd-has-journal { container-type: inline-size; }
 
 /* Small independent figures. No journal panels or generated-note actions. */
 .iso-me-block.wd-viz-block { width: 100%; max-width: 540px; padding: 16px; margin: 12px 0; box-sizing: border-box; container-type: inline-size; }
@@ -1114,7 +1114,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .wd-viz-selection { min-height: 38px; margin: 8px 0; font-size: .78em; line-height: 1.5; overflow-wrap: anywhere; }
 .wd-viz-selection strong { display: block; font-weight: 600; }
 .wd-viz-selection span { display: block; color: var(--wd-muted); font-size: .95em; }
-.wd-viz-caption, .wd-viz-route-position { font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--wd-muted); font-size: .65em; line-height: 1.5; margin: 8px 0 0; overflow-wrap: anywhere; }
+.wd-viz-caption, .wd-viz-route-position { font-family: "IBM Plex Mono", var(--font-monospace); color: var(--wd-muted); font-size: .65em; line-height: 1.5; margin: 8px 0 0; overflow-wrap: anywhere; }
 .wd-viz-info { font-size: .7em; color: var(--wd-muted); margin-top: 10px; overflow-wrap: anywhere; }
 .wd-viz-info summary { cursor: pointer; }
 .wd-viz-info p { line-height: 1.6; margin: 8px 0 0; }
@@ -1123,19 +1123,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .wd-viz-strip-track { position: relative; min-height: 20px; }
 .iso-me-block .wd-viz .wd-viz-stay { position: absolute; background: var(--wd-place-ink); border: 0; border-radius: 3px; min-height: 14px; height: 14px; padding: 0; min-width: 1px; opacity: .8; }
 .iso-me-block .wd-viz .wd-viz-stay:focus-visible, .iso-me-block .wd-viz .wd-viz-stay:hover { opacity: 1; outline-offset: 1px; }
-.wd-viz-axis { display: flex; justify-content: space-between; padding-top: 5px; font: .6em "IBM Plex Mono", ui-monospace, monospace; color: var(--wd-muted); }
+.wd-viz-axis { display: flex; justify-content: space-between; padding-top: 5px; font: .6em "IBM Plex Mono", var(--font-monospace); color: var(--wd-muted); }
 .wd-viz-clock { width: 100%; max-width: 220px; display: block; margin: 0 auto; }
 .wd-viz-dial-track { fill: none; stroke: var(--wd-border); stroke-width: 10px; }
 .wd-viz-dial-stay { fill: none; stroke: var(--wd-place-ink); stroke-width: 6px; cursor: pointer; pointer-events: stroke; }
 .wd-viz-clock-tick { stroke: var(--wd-muted); stroke-width: 1px; }
 .wd-viz-clock-date { fill: var(--wd-text); font: 14px Georgia, serif; }
-.wd-viz-clock-count { fill: var(--wd-muted); font: 9px ui-monospace, monospace; }
+.wd-viz-clock-count { fill: var(--wd-muted); font: 9px var(--font-monospace); }
 .wd-viz-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
 .wd-viz-weekday { font-size: .65em; color: var(--wd-muted); text-align: center; }
-.iso-me-block .wd-viz .wd-viz-calendar-day { position: relative; isolation: isolate; aspect-ratio: 1; min-height: 24px; padding: 0; border-color: transparent; font: .75em ui-monospace, monospace; }
+.iso-me-block .wd-viz .wd-viz-calendar-day { position: relative; isolation: isolate; aspect-ratio: 1; min-height: 24px; padding: 0; border-color: transparent; font: .75em var(--font-monospace); }
 .wd-viz-calendar-day::before, .wd-viz-rhythm-cell::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--wd-accent); opacity: var(--wd-density); }
 .iso-me-block .wd-viz .wd-viz-calendar-day[aria-current=date] { border-color: var(--wd-accent); }
-.wd-viz-rhythm-key { display: flex; justify-content: space-between; margin-left: 18px; margin-bottom: 6px; color: var(--wd-muted); font: .6em ui-monospace, monospace; }
+.wd-viz-rhythm-key { display: flex; justify-content: space-between; margin-left: 18px; margin-bottom: 6px; color: var(--wd-muted); font: .6em var(--font-monospace); }
 .wd-viz-rhythm-row { display: grid; grid-template-columns: 14px repeat(24,minmax(0,1fr)); gap: 2px; align-items: center; margin-bottom: 3px; }
 .iso-me-block .wd-viz .wd-viz-rhythm-cell { position: relative; isolation: isolate; width: 100%; min-width: 0; height: 14px; min-height: 14px; padding: 0; border: 0; border-radius: 2px; background: var(--wd-border); }
 .wd-viz-route-map { width: 100%; border-radius: 7px; overflow: hidden; background: var(--wd-card); }
@@ -1149,5 +1149,5 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .iso-me-block .wd-viz-date button { width: 24px; }
 .wd-viz-clock { max-width: 180px; }
 .wd-viz-selection strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iso-me-block .wd-viz .wd-viz-sr-only { position: absolute; width: 1px; min-width: 0; height: 1px; margin: -1px; padding: 0; clip-path: inset(50%); overflow: hidden; }
+.iso-me-block .wd-viz .wd-viz-sr-only { position: absolute; width: 1px; min-width: 0; height: 1px; margin: -1px; padding: 0; opacity: 0; overflow: hidden; }
 .wd-viz-route-map { margin-top: 8px; }

@@ -4,14 +4,15 @@
 		"inlineSourceMap": true,
 		"inlineSources": true,
 		"module": "ESNext",
-		"target": "ES6",
+		"target": "ES2018",
 		"allowJs": true,
 		"noImplicitAny": true,
 		"moduleResolution": "node",
 		"importHelpers": true,
 		"isolatedModules": true,
 		"strictNullChecks": true,
-		"lib": ["DOM", "ES6", "ES2015.Promise", "ScriptHost"]
+		"lib": ["DOM", "DOM.Iterable", "ES2021"],
+		"types": []
 	},
 	"include": ["src/**/*.ts"]
 }

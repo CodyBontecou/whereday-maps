@@ -1,7 +1,7 @@
 type Schedule = (callback: () => void, delay: number) => () => void;
 const scheduleTimeout: Schedule = (callback, delay) => {
-	const timer = setTimeout(callback, delay);
-	return () => clearTimeout(timer);
+	const timer = window.setTimeout(callback, delay);
+	return () => window.clearTimeout(timer);
 };
 const contains = (paths: Set<string>, path: string) => [...paths].some(p => p === path || p.startsWith(path.replace(/\/$/, "") + "/"));
 

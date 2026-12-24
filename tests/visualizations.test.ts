@@ -56,9 +56,9 @@ test('empty visualizations retain date controls and honest empty states without 
   assert.equal(maps.length,0);assert.ok(parent.all().some(e=>e.textContent.includes('No recorded GPS')));assert.ok(parent.all().some(e=>e.attributes['aria-label']==='Next day'));dispose();
 });
 test('route scrubber follows actual samples, skips long gaps and disposes scheduled playback on unload',()=>{
-  const oldSet=globalThis.setTimeout,oldClear=globalThis.clearTimeout;const pending=new Map<number,()=>void>();let id=0;
-  globalThis.setTimeout=((cb:()=>void)=>{pending.set(++id,cb);return id;}) as unknown as typeof setTimeout;
-  globalThis.clearTimeout=((n:number)=>{pending.delete(n);}) as unknown as typeof clearTimeout;
+  const restore=windowHost();const pending=new Map<number,()=>void>();let id=0;
+  window.setTimeout=((cb:()=>void)=>{pending.set(++id,cb);return id;}) as unknown as typeof setTimeout;
+  window.clearTimeout=((n:number)=>{pending.delete(n);}) as unknown as typeof clearTimeout;
   const points=[8,10,12].map(hour=>({latitude:10+hour/100,longitude:20,timestamp:date(4,hour)}));
   maps.length=0;tileRequests.length=0;markers.length=0;
   try{
@@ -66,7 +66,7 @@ test('route scrubber follows actual samples, skips long gaps and disposes schedu
     assert.equal(maps.length,1);assert.equal(tileRequests.length,0);
     const slider=parent.all().find(e=>e.attributes['aria-label']==='Recorded GPS position')!;slider.value='2';slider.dispatch('input');assert.deepEqual(markers[0].coordinate,[10.12,20]);assert.ok(slider.attributes['aria-valuetext'].includes('recording gap'));
     const play=parent.all().find(e=>e.attributes['aria-label']==='Play recorded route')!;play.dispatch('click');assert.equal(pending.size,1);const callback=[...pending.values()][0];dispose();assert.equal(pending.size,0);assert.equal(maps[0].removed,true);callback();assert.equal(pending.size,0);
-  }finally{globalThis.setTimeout=oldSet;globalThis.clearTimeout=oldClear;}
+  }finally{restore();}
 });
 test('public renderer gives view precedence over journal flags, does not load journal state, and retains date across refresh',async()=>{
   const restore=windowHost(),parent=new Element('div'),reads:string[]=[];

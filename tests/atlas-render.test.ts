@@ -48,6 +48,7 @@ test('all atlas panels integrate with map focus, safe link opening, density and 
 
 test('opt-in vault subscriptions reload only matched exports and stop after unload', async () => {
   const restore = windowHost(), parent = new Element('div');
+  Object.assign(window, { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout });
   let reads = 0;
   const events = new Map<string, (file: { path: string }, oldPath?: string) => void>();
   const app = { vault: {

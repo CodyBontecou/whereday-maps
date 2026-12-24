@@ -37,7 +37,7 @@ function parseState(raw: string): SavedState {
 	if (s.version !== 1 || !Array.isArray(s.places) || !s.reviews || !s.sections) throw new Error("Unsupported journal state. Restore its backup before continuing.");
 	for (const [key, value] of Object.entries(s.sections)) if (typeof key !== "string" || typeof value !== "string") throw new Error("Invalid managed-section state.");
 	for (const value of Object.values(s.reviews)) if (!value || typeof value.note !== "string" || typeof value.reviewedAt !== "string") throw new Error("Invalid review state.");
-	for (const p of s.places) if (!p.id || typeof p.title !== "string" || typeof p.path !== "string" || p.path.startsWith("/") || p.path.split(/[\\/]/).some(part => part.startsWith(".")) || /[\[\]|#^\r\n]/.test(p.path) || !Array.isArray(p.visitKeys) || !Array.isArray(p.aliases) || !p.visitKeys.every(k => typeof k === "string") || !p.aliases.every(k => typeof k === "string")) throw new Error("Invalid passport state. Restore its backup before continuing.");
+	for (const p of s.places) if (!p.id || typeof p.title !== "string" || typeof p.path !== "string" || p.path.startsWith("/") || p.path.split(/[\\/]/).some(part => part.startsWith(".")) || /[[\]|#^\r\n]/.test(p.path) || !Array.isArray(p.visitKeys) || !Array.isArray(p.aliases) || !p.visitKeys.every(k => typeof k === "string") || !p.aliases.every(k => typeof k === "string")) throw new Error("Invalid passport state. Restore its backup before continuing.");
 	return s;
 }
 function liveBlock(data: ExportShape, options: Record<string, string | number | boolean>): string {
@@ -54,7 +54,7 @@ export class JournalRepository {
 	private listeners = new Set<() => void>();
 	constructor(private app: App) {}
 	get snapshot(): JournalState { return this.state; }
-	private get statePath(): string { return `${this.app.vault.configDir ?? ".obsidian"}/plugins/iso-me-maps/journal-state.json`; }
+	private get statePath(): string { return `${this.app.vault.configDir}/plugins/iso-me-maps/journal-state.json`; }
 	/** Refresh for display. Once loaded, an unreadable file (say, half synced) keeps the last good state on screen. */
 	load(): Promise<void> {
 		const next = this.queue.then(async () => {
@@ -133,7 +133,7 @@ export class JournalRepository {
 	createPassport(title: string, aliases: string[], visits: Visit[], data: ExportShape, cfg: BlockConfig): Promise<string> {
 		return this.action(async () => {
 			if (!title.trim() || !visits.length) throw new Error("Choose a title and at least one visit.");
-			const id = globalThis.crypto.randomUUID(), path = notePath(cfg.places_folder ?? "Whereday/Places",`${title} ${id.slice(0,8)}`);
+			const id = crypto.randomUUID(), path = notePath(cfg.places_folder ?? "Whereday/Places",`${title} ${id.slice(0,8)}`);
 			const passport: PlacePassport = { id, title: title.trim(), aliases: aliases.map(s => s.trim()).filter(Boolean), visitKeys: [...new Set(visits.map(visitKey))], path: path.replace(/\.md$/i,"") };
 			if (this.state.places.some(p => p.visitKeys.some(k => passport.visitKeys.includes(k)))) throw new Error("Some selected visits already belong to a passport. Reassign or split them first.");
 			this.state.places.push(passport);
@@ -149,10 +149,11 @@ export class JournalRepository {
 		const coordinate = visits[0] ? `\ncoordinates: [${visits[0].latitude}, ${visits[0].longitude}]` : "";
 		await this.writeSection(`${p.path}.md`,"passport",body,`---\nwhereday_type: place\nwhereday_id: ${p.id}\naliases: ${JSON.stringify(p.aliases)}${coordinate}\n---\n`);
 		const file = this.app.vault.getFileByPath(`${p.path}.md`);
-		if (file && this.app.fileManager?.processFrontMatter) await this.app.fileManager.processFrontMatter(file, metadata => {
-			const previous = [...(Array.isArray(metadata.whereday_aliases) ? metadata.whereday_aliases : []), metadata.whereday_title].filter(value => typeof value === "string");
-			const aliases = Array.isArray(metadata.aliases) ? metadata.aliases : typeof metadata.aliases === "string" ? [metadata.aliases] : [];
-			metadata.aliases = [...new Set([...aliases.filter((alias: unknown) => typeof alias === "string" && !previous.includes(alias)), p.title, ...p.aliases])];
+		if (file && this.app.fileManager?.processFrontMatter) await this.app.fileManager.processFrontMatter(file, (metadata: Record<string, unknown>) => {
+			const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [value];
+			const previous = [...list(metadata.whereday_aliases), metadata.whereday_title];
+			const aliases = list(metadata.aliases);
+			metadata.aliases = [...new Set([...aliases.filter(alias => typeof alias === "string" && !previous.includes(alias)), p.title, ...p.aliases])];
 			metadata.whereday_title = p.title; metadata.whereday_aliases = p.aliases;
 			metadata.whereday_visits = visits.length; metadata.whereday_first = first ?? null; metadata.whereday_last = last ?? null;
 		});

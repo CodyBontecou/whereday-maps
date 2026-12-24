@@ -94,7 +94,7 @@ export function buildControls(
 	}
 
 	const dayWrap = el.createEl("label", { cls: "iso-me-control" });
-	dayWrap.createEl("span", { text: "Day", cls: "iso-me-control-label" });
+	dayWrap.createSpan({ text: "Day", cls: "iso-me-control-label" });
 	const daySelect = dayWrap.createEl("select", { cls: "iso-me-day-select" });
 	const allOpt = daySelect.createEl("option", { text: "All days" });
 	allOpt.value = "";
@@ -110,13 +110,13 @@ export function buildControls(
 	});
 
 	const timeWrap = el.createDiv({ cls: "iso-me-control iso-me-time-control" });
-	timeWrap.createEl("span", { text: "Time of day", cls: "iso-me-control-label" });
+	timeWrap.createSpan({ text: "Time of day", cls: "iso-me-control-label" });
 
 	const slidersWrap = timeWrap.createDiv({ cls: "iso-me-time-sliders" });
 
 	const startRow = slidersWrap.createEl("label", { cls: "iso-me-time-bound" });
-	startRow.createEl("span", { text: "From", cls: "iso-me-control-label" });
-	const startLabel = startRow.createEl("span", {
+	startRow.createSpan({ text: "From", cls: "iso-me-control-label" });
+	const startLabel = startRow.createSpan({
 		cls: "iso-me-time-label",
 		text: fmtTime(state.timeStartMin),
 	});
@@ -129,8 +129,8 @@ export function buildControls(
 	startInput.value = String(state.timeStartMin);
 
 	const endRow = slidersWrap.createEl("label", { cls: "iso-me-time-bound" });
-	endRow.createEl("span", { text: "Until", cls: "iso-me-control-label" });
-	const endLabel = endRow.createEl("span", {
+	endRow.createSpan({ text: "Until", cls: "iso-me-control-label" });
+	const endLabel = endRow.createSpan({
 		cls: "iso-me-time-label",
 		text: fmtTime(state.timeEndMin),
 	});

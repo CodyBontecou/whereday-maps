@@ -106,10 +106,10 @@ export function tripChapters(data: ExportShape, from: string, until: string): Tr
 }
 /** Escape data embedded in Markdown so place names cannot create links or HTML. */
 export function markdownText(value: string): string {
-	return value.replace(/[\r\n]+/g," ").replace(/[\\`*_{}\[\]()<>#+!|~]/g, "\\$&");
+	return value.replace(/[\r\n]+/g," ").replace(/[\\`*_{}[\]()<>#+!|~]/g, "\\$&");
 }
 export function wikiLink(path: string, label?: string): string {
-	if (/[\[\]|#^\r\n]/.test(path)) throw new Error("Invalid note link.");
+	if (/[[\]|#^\r\n]/.test(path)) throw new Error("Invalid note link.");
 	return `[[${path}${label ? `|${markdownText(label)}` : ""}]]`;
 }
 export function dayStayMinutes(v: Visit, day: string, snapshot?: string): number | null {
