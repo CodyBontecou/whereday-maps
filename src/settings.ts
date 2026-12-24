@@ -31,24 +31,30 @@ const OSM_ATTR =
 	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const CARTO_ATTR = `${OSM_ATTR} &copy; <a href="https://carto.com/attributions">CARTO</a>`;
 
+const CARTO_NOTE =
+	"CARTO now shows \"API KEY REQUIRED\" on maps without a key. To use your key, choose Custom and enter CARTO's tile URL with it.";
+
 export const TILE_PROVIDERS: TileProviderPreset[] = [
 	{
 		id: "carto-voyager",
-		label: "CartoDB Voyager",
+		label: "CartoDB Voyager (needs an API key)",
 		url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
 		attribution: CARTO_ATTR,
+		note: CARTO_NOTE,
 	},
 	{
 		id: "carto-positron",
-		label: "CartoDB Positron (light)",
+		label: "CartoDB Positron (light, needs an API key)",
 		url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
 		attribution: CARTO_ATTR,
+		note: CARTO_NOTE,
 	},
 	{
 		id: "carto-dark-matter",
-		label: "CartoDB Dark Matter (dark)",
+		label: "CartoDB Dark Matter (dark, needs an API key)",
 		url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
 		attribution: CARTO_ATTR,
+		note: CARTO_NOTE,
 	},
 	{
 		id: "opentopomap",
@@ -65,10 +71,10 @@ export const TILE_PROVIDERS: TileProviderPreset[] = [
 	},
 	{
 		id: "osm",
-		label: "OpenStreetMap (mobile only — desktop is blocked)",
+		label: "OpenStreetMap",
 		url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 		attribution: OSM_ATTR,
-		note: "OSM's tile servers reject requests from desktop Obsidian (Electron referer policy). Works on the mobile app.",
+		note: "Street map from OpenStreetMap's volunteer-run servers, which have usage limits.",
 	},
 	{
 		id: "none",
@@ -103,6 +109,8 @@ export interface IsoMeSettings {
 	showVisitsByDefault: boolean;
 	showRoutesByDefault: boolean;
 	showOutliersByDefault: boolean;
+	/** Set once the keyless CARTO presets have been switched to OpenStreetMap. */
+	cartoMigrated: boolean;
 }
 
 // Keep the legacy URL recognizable without silently changing saved providers.
@@ -130,6 +138,7 @@ export const DEFAULT_SETTINGS: IsoMeSettings = {
 	showVisitsByDefault: true,
 	showRoutesByDefault: true,
 	showOutliersByDefault: false,
+	cartoMigrated: false,
 };
 
 const EXPORT_FOLDER_GRANULARITY_OPTIONS: Record<ExportFolderGranularity, string> = {
@@ -145,6 +154,12 @@ type IsoMeSettingKey = Extract<keyof IsoMeSettings, string>;
 
 export function findProviderByUrl(url: string): TileProviderPreset | undefined {
 	return TILE_PROVIDERS.find((p) => p.id !== "custom" && p.id !== "none" && (p.url === url || (p.id === "osm" && url === LEGACY_OSM_TILE_URL)));
+}
+
+/** True for a saved CARTO preset without a key, which only draws "API KEY REQUIRED". */
+export function isKeylessCarto(settings: Pick<IsoMeSettings, "tileProvider" | "tileUrl">): boolean {
+	const isCarto = (id?: string) => id?.startsWith("carto-") ?? false;
+	return isCarto(settings.tileProvider) && isCarto(findProviderByUrl(settings.tileUrl)?.id);
 }
 
 export function getProvider(id: TileProviderId): TileProviderPreset {

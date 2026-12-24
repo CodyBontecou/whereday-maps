@@ -1139,5 +1139,5 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .iso-me-block .wd-viz-date button { width: 24px; }
 .wd-viz-clock { max-width: 180px; }
 .wd-viz-selection strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iso-me-block .wd-viz-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; clip-path: inset(50%); overflow: hidden; }
+.iso-me-block .wd-viz .wd-viz-sr-only { position: absolute; width: 1px; min-width: 0; height: 1px; margin: -1px; padding: 0; clip-path: inset(50%); overflow: hidden; }
 .wd-viz-route-map { margin-top: 8px; }

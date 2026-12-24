@@ -6,10 +6,12 @@ import {
 } from "./export-layout";
 import { parseBlockConfig } from "./parser";
 import { MapRenderChild } from "./render/map-block";
+import { BlockConfig } from "./types";
 import {
 	DEFAULT_SETTINGS,
 	findProviderByUrl,
 	getProvider,
+	isKeylessCarto,
 	isTileProviderId,
 	IsoMeSettings,
 	IsoMeSettingTab,
@@ -24,7 +26,13 @@ export default class IsoMeMapsPlugin extends Plugin {
 		// Keep existing vaults working; the plugin ID and saved settings stay stable.
 		for (const language of ["whereday", "iso-me"]) {
 			this.registerMarkdownCodeBlockProcessor(language, (source, el, ctx) => {
-				const cfg = parseBlockConfig(source);
+				let cfg: BlockConfig;
+				try {
+					cfg = parseBlockConfig(source);
+				} catch (e) {
+					el.createEl("p", { cls: "iso-me-error", text: `Whereday: ${e instanceof Error ? e.message : String(e)}` });
+					return;
+				}
 				const child = new MapRenderChild(el, this.app, this.settings, cfg, ctx);
 				ctx.addChild(child);
 			});
@@ -66,6 +74,19 @@ export default class IsoMeMapsPlugin extends Plugin {
 			const preset = getProvider(this.settings.tileProvider);
 			this.settings.tileUrl = preset.url;
 			this.settings.tileAttribution = data?.tileAttribution ?? preset.attribution;
+			dirty = true;
+		}
+		// CARTO was the default up to 0.7.15 and now needs an API key, so those maps
+		// lost their streets. Switch keyless CARTO settings to OpenStreetMap once;
+		// custom URLs (including CARTO with a key), None and later choices stay.
+		if (!this.settings.cartoMigrated) {
+			if (isKeylessCarto(this.settings)) {
+				const osm = getProvider("osm");
+				this.settings.tileProvider = osm.id;
+				this.settings.tileUrl = osm.url;
+				this.settings.tileAttribution = osm.attribution;
+			}
+			this.settings.cartoMigrated = true;
 			dirty = true;
 		}
 		if (!isExportFolderGranularity(this.settings.exportFolderGranularity)) {
