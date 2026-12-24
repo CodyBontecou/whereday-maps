@@ -1120,3 +1120,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	font-size: inherit;
 	text-decoration: underline;
 }
+
+/* A data file opened from the file explorer. */
+.wd-file-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.wd-file-bar button { flex: none; margin-inline-start: auto; }
+.wd-file-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-monospace); font-size: var(--font-smaller); user-select: text; }

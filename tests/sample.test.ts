@@ -13,7 +13,7 @@ function vault() {
     adapter: { exists: async (p: string) => files.has(p) || folders.has(p), read: async (p: string) => { if (!files.has(p)) throw new Error('missing'); return files.get(p)!; }, stat: async (p: string) => files.has(p) ? { type: 'file' } : null },
     createFolder: async (p: string) => { folders.add(p); },
     create: async (p: string, raw: string) => { if (files.has(p)) throw new Error('exists'); files.set(p, raw); },
-  }, workspace: { openLinkText: async (p: string) => { opened.push(p); } } } as unknown as App;
+  }, workspace: { onLayoutReady() {}, openLinkText: async (p: string) => { opened.push(p); } } } as unknown as App;
   return { app, files, opened };
 }
 

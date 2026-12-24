@@ -58,6 +58,10 @@ A daily page with your stops, plus place pages, trip chapters and searches you c
 
 Turn on coordinates when exporting visits; visits without them can't be mapped. KML, backup ZIPs and outing Markdown aren't supported yet. If a folder also contains other notes or unfinished files, the map skips them and says which.
 
+### See these files in Obsidian
+
+Obsidian normally hides files it can't open. With this plugin on, JSON, GeoJSON, GPX and CSV files appear in the file explorer. Click a location export to see it as a map; other files open as read-only text. To hide them again, turn off **Show data files** in the plugin's settings and restart Obsidian.
+
 ## More
 
 - [Reference](docs/reference.md): every block option, setting, format, recipe and troubleshooting step

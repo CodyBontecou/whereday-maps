@@ -111,6 +111,7 @@ export interface IsoMeSettings {
 	markerColor: string;
 	routeColor: string;
 	outlierColor: string;
+	showDataFiles: boolean;
 	showVisitsByDefault: boolean;
 	showRoutesByDefault: boolean;
 	showOutliersByDefault: boolean;
@@ -148,6 +149,7 @@ export const DEFAULT_SETTINGS: IsoMeSettings = {
 	markerColor: "",
 	routeColor: "",
 	outlierColor: "#f59e0b",
+	showDataFiles: true,
 	showVisitsByDefault: true,
 	showRoutesByDefault: true,
 	showOutliersByDefault: false,
@@ -296,6 +298,11 @@ export class IsoMeSettingTab extends PluginSettingTab {
 						name: "Exports folder",
 						desc: "Vault-relative root folder holding your Whereday exports (e.g. `exports`). Bare `source:` filenames in code blocks are looked up here, and date keywords like `today` / `yesterday` search this folder plus the nested structure below.",
 						control: { type: "text", key: "exportsFolder", placeholder: "exports" },
+					},
+					{
+						name: "Show data files",
+						desc: "List JSON, GeoJSON, GPX and CSV files in the file explorer. Location exports open as a map, other files as read-only text. This covers the whole vault. File types another plugin opens stay with that plugin. Turning this off takes effect after you restart Obsidian.",
+						control: { type: "toggle", key: "showDataFiles" },
 					},
 					{
 						name: "Export folder structure",
@@ -478,6 +485,10 @@ export class IsoMeSettingTab extends PluginSettingTab {
 				break;
 			case "outlierColor":
 				settings.outlierColor = stringValue(value).trim() || DEFAULT_SETTINGS.outlierColor;
+				break;
+			case "showDataFiles":
+				settings.showDataFiles = value === true;
+				this.plugin.showDataFiles();
 				break;
 			case "showVisitsByDefault":
 				settings.showVisitsByDefault = value === true;

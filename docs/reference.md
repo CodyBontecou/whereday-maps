@@ -371,6 +371,16 @@ Tile setting changes apply to newly rendered maps. Already-open notes may need t
 | Export filename/path pattern | `exportFilenamePattern` | `*{date}*` | Glob/template for date keyword lookup. Supports iso.me tokens (`{date}`, `{year}`, `{month}`, `{day}`, `{type}`, `{format}`, etc.), `*`, `?`, and folder paths. |
 | Export date format | `exportDateFormat` | `YYYY-MM-DD` | Date formatting tokens used for `{date}` in date keywords. Supports `YYYY`, `MM`, `DD`. |
 
+### Data files in the file explorer
+
+| Setting | Saved as | Default | Description |
+| --- | --- | --- | --- |
+| Show data files | `showDataFiles` | `true` | Lists `.json`, `.geojson`, `.gpx` and `.csv` files from the whole vault in the file explorer and opens them. Turning it off takes effect after a restart. |
+
+A location export opens as a map with your default settings, and **Show text** switches to its contents. Any other file opens as text. Files are never changed, and text stops after the first 200,000 characters. If another plugin already opens one of these types, for example a CSV editor, that plugin keeps it.
+
+If you enable another plugin that opens one of these types and it fails to load, turn off **Show data files**, restart Obsidian and enable it again.
+
 ### Map defaults and layer styling
 
 | Setting | Stored key | Default | Description |

@@ -1,0 +1,37 @@
+# JSON and GPX files in the file explorer: exports open as a map, other files as text.
+# Prerequisites: npm run build && node scripts/qa-vault.mjs <empty folder>, then Obsidian started on that vault with its own
+#   --user-data-dir, never a personal vault. All places and visits are invented.
+# Side effects: none. Start with no note open and the Data folder collapsed.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - tap:
+      text: Data
+  - tap:
+      text: walk
+  - await:
+      visible:
+        text: Show text
+      timeout: 15000
+  - tap:
+      text: Show text
+  - await:
+      visible:
+        text: trkpt
+  - tap:
+      text: Show map
+  - await:
+      hidden:
+        text: trkpt
+  - tap:
+      text: settings
+  - await:
+      visible:
+        text: teal
+  - assert:
+      hidden:
+        text: Show map
+shutdown:
+  - tap:
+      text: Data
