@@ -20,12 +20,15 @@ import {
 	FilterState,
 } from "./controls";
 import { addBasemap } from "./basemap";
-import { isDark } from "./theme";
+import { cssColor, isDark } from "./theme";
 import { renderOutlierMarkers } from "./outliers";
 import { outingEndpoints, renderOutingEndpoints, renderOutingSummaries } from "./outings";
-import { renderRoutePolyline } from "./routes";
-import { computeStats, renderStatsBar } from "./stats-bar";
-import { renderVisitMarkers, buildVisitPopup } from "./visits";
+import { renderRoutes } from "./routes";
+import { computeStats, statsLine } from "./stats-bar";
+import { renderVisitMarkers, renderPlaceMarkers, buildVisitPopup, hiddenMarkers, NUMBERED_PLACES, PlaceMarker } from "./visits";
+import { renderPicker } from "./picker";
+import { quietStreets, resolveStyle } from "../look";
+import { dayPeriod, groupPlaces, kmLabel, mapPeriods, Period, Periods, periodTitle, Place, placeLabel, PlaceTime, placeTimes, plural, rangeTitle, spanLabel, visitsIn } from "../places";
 
 const isLarge = (data: ExportShape) => (data.visits?.length ?? 0) + (data.points?.length ?? 0) > 5000;
 const KEEP_GOING_KEY = "whereday-maps-keep-going-hidden";
@@ -39,6 +42,18 @@ export class MapRenderChild extends MarkdownRenderChild {
 	private outingPanel: HTMLElement | null = null;
 	private filter: FilterState = { ...DEFAULT_FILTER };
 	private hasFitInitial = false;
+	private field = false;
+	private filtered: { filter: FilterState; data: ExportShape } | null = null;
+	private periods: Periods = { unit: "day", items: [] };
+	private period: Period | null = null;
+	/** Places of the data left after the time-of-day filter. */
+	private grouped: { data: ExportShape; places: Place[] } | null = null;
+	private markPicked: ((key: string | null) => void) | null = null;
+	private caption: { label: HTMLElement; detail: HTMLElement } | null = null;
+	private statsEl: HTMLElement | null = null;
+	private controlsEl: HTMLElement | null = null;
+	private placeMarkers: PlaceMarker[] = [];
+	private placeList: HTMLElement | null = null;
 	private resizeObserver: ResizeObserver | null = null;
 	private intersectionObserver: IntersectionObserver | null = null;
 	private layoutRefreshRaf: number | null = null;
@@ -78,6 +93,9 @@ export class MapRenderChild extends MarkdownRenderChild {
 			this.registerEvent(this.app.vault.on("delete", file => this.watcher?.changed(file.path, "delete")));
 			this.registerEvent(this.app.vault.on("rename", (file, oldPath) => this.watcher?.changed(file.path, "rename", oldPath)));
 		}
+		// Marker colors come from the theme, so draw them again when it changes.
+		const { workspace } = this.app;
+		if (typeof workspace?.on === "function") this.registerEvent(workspace.on("css-change", () => { if (!this.cfg.journal) this.applyFilter("keep"); }));
 		void this.render(++this.renderVersion);
 	}
 
@@ -111,6 +129,13 @@ export class MapRenderChild extends MarkdownRenderChild {
 		this.receiptPanel = null;
 		this.loadError = null;
 		this.focusLayer = null;
+		this.grouped = null;
+		this.filtered = null;
+		this.statsEl = null;
+		this.markPicked = null;
+		this.caption = null;
+		this.controlsEl = null;
+		this.placeList = null;
 		this.hasFitInitial = false;
 		this.containerEl.empty();
 	}
@@ -157,8 +182,14 @@ export class MapRenderChild extends MarkdownRenderChild {
 		if (version !== this.renderVersion) return;
 
 		this.clearView();
-		if (this.cfg.journal || this.cfg.appearance === "whereday") this.containerEl.addClass("wd-appearance");
-		if (this.cfg.appearance === "native") this.containerEl.removeClass("wd-appearance");
+		this.field = resolveStyle(this.cfg, this.settings.mapStyle) === "field-notes";
+		if (this.field) this.containerEl.addClass("wd-appearance");
+		else {
+			this.containerEl.removeClass("wd-appearance");
+			if (this.settings.markerColor) this.containerEl.style.setProperty("--wd-on", this.settings.markerColor);
+			if (this.settings.routeColor) this.containerEl.style.setProperty("--wd-route", this.settings.routeColor);
+		}
+		if (this.field && !this.cfg.journal && !this.cfg.view) this.containerEl.addClass("wd-field-map");
 		if (this.cfg.title && !this.cfg.view) this.containerEl.createEl("h4", { text: this.cfg.title, cls: "iso-me-title" });
 		if (!this.selectedDay) this.selectedDay = localDay(this.referenceDate);
 		const skipped = data.receipt?.skipped ?? [];
@@ -188,26 +219,15 @@ export class MapRenderChild extends MarkdownRenderChild {
 		const daily = [this.cfg.source ?? "", ...(this.cfg.sources ?? [])].some(source => source.trim().toLowerCase() === "note-date");
 		if (daily) {
 			data = filterData(data, { ...DEFAULT_FILTER, day: localDay(this.referenceDate) });
-			this.containerEl.createEl("p", { text: `Daily note · ${localDay(this.referenceDate)} · local timestamp date`, cls: "whereday-caption" });
 		}
 		this.fullData = data;
 
-		if (this.cfg.interactive && !this.cfg.journal) {
-			const days = collectDays(data);
-			buildControls(this.containerEl, days, this.filter, (state) => {
-				this.filter = state;
-				this.applyFilter();
-			}, data.detectedFormat);
-		}
-
-		if (this.cfg.show_stats ?? false) {
-			// Render stats bar above the map (non-critical — swallow errors gracefully)
-			try {
-				const stats = computeStats(data);
-				renderStatsBar(this.containerEl, stats);
-			} catch {
-				// Stats bar is best-effort; never block the map.
-			}
+		if (!this.cfg.journal) {
+			const today = localDay(this.referenceDate);
+			this.periods = daily ? { unit: "day", items: [dayPeriod(today)] } : mapPeriods(data, this.cfg.from, this.cfg.until);
+			// A refresh keeps the chosen day when it is still there.
+			const chosen = this.period;
+			this.period = chosen && (this.periods.items.find(p => p.key === chosen.key) ?? (collectDays(data).includes(chosen.key) ? chosen : null));
 		}
 
 		if (data.outings?.length && this.cfg.show_outings !== false) {
@@ -221,6 +241,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 			this.containerEl.addClass("wd-has-journal");
 			this.journalPanel = this.containerEl.createDiv({ cls: "wd-journal" });
 		}
+		if (this.field && !this.cfg.journal) this.buildCaption();
 		const mapEl = this.containerEl.createDiv({ cls: "iso-me-map" });
 		mapEl.style.height = `${this.cfg.height ?? this.settings.defaultHeight}px`;
 
@@ -231,6 +252,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 			// One canvas instead of an SVG element per shape keeps years of data smooth.
 			preferCanvas: isLarge(data),
 		});
+		if (!this.cfg.journal) this.buildBelowMap(data);
 		// Only a map of the whole export knows where it ends.
 		if (data.detectedFormat === "google-timeline" && !this.cfg.journal && !daily && !this.cfg.from && !this.cfg.until) this.renderKeepGoing(data);
 		this.map = map;
@@ -246,6 +268,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 			notice.setAttribute("role", "status");
 			mapEl.before(notice);
 		};
+		if (quietStreets(tileLayer.url, this.cfg.streets, this.settings.streets)) mapEl.addClass("wd-quiet-streets");
 		if (!addBasemap(map, tileLayer, showProblem)) {
 			mapEl.addClass("iso-me-map-offline");
 			const notice = this.containerEl.createDiv({
@@ -256,6 +279,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 			mapEl.before(notice);
 		}
 
+		map.on("zoomend", () => this.declutter());
 		this.dynamicLayers = L.layerGroup().addTo(map);
 		this.focusLayer = L.layerGroup().addTo(map);
 
@@ -347,7 +371,142 @@ export class MapRenderChild extends MarkdownRenderChild {
 		this.intersectionObserver = null;
 	}
 
-	private applyFilter(): void {
+	/** Date on one side, places and distance on the other. Above a field notes map, under a default one. */
+	private buildCaption(): void {
+		if (this.cfg.show_caption === false) return;
+		const line = this.containerEl.createDiv({ cls: "wd-caption" });
+		line.setAttribute("role", "status");
+		this.caption = { label: line.createEl("strong"), detail: line.createSpan() };
+	}
+
+	private buildBelowMap(data: ExportShape): void {
+		if (!this.field) this.buildCaption();
+		if (this.cfg.show_stats) this.statsEl = this.containerEl.createEl("p", { cls: "wd-stats" });
+		if (this.periods.items.length > 1 && this.cfg.picker !== false) {
+			this.markPicked = renderPicker(this.containerEl, this.periods, data, this.places(data), period => {
+				this.period = period;
+				this.drawControls();
+				this.applyFilter("move");
+			});
+		}
+		if (this.cfg.interactive) {
+			this.controlsEl = this.containerEl.createDiv();
+			this.drawControls();
+		}
+		if (this.field) this.placeList = this.containerEl.createDiv({ cls: "wd-places" });
+	}
+
+	private drawControls(): void {
+		if (!this.controlsEl || !this.fullData) return;
+		this.controlsEl.empty();
+		const day = this.period && !this.periods.items.includes(this.period) ? this.period.key : null;
+		buildControls(this.controlsEl, collectDays(this.fullData), { ...this.filter, day }, state => {
+			const { day: chosen, ...time } = state;
+			if (chosen) this.period = this.periods.items.find(p => p.key === chosen) ?? dayPeriod(chosen);
+			else if (this.period && !this.periods.items.includes(this.period)) this.period = null;
+			this.filter = { ...time, day: null };
+			this.applyFilter("move");
+		}, !this.markPicked || this.periods.unit !== "day");
+	}
+
+	/** The same object until the time sliders move, so places are grouped once. */
+	private timeFiltered(data: ExportShape): ExportShape {
+		if (this.filter.timeStartMin <= 0 && this.filter.timeEndMin >= 1440) return data;
+		if (this.filtered?.filter !== this.filter) this.filtered = { filter: this.filter, data: filterData(data, this.filter) };
+		return this.filtered.data;
+	}
+
+	private places(data: ExportShape): Place[] {
+		if (this.grouped?.data !== data) this.grouped = { data, places: groupPlaces(data.visits ?? [], data.exportDate) };
+		return this.grouped.places;
+	}
+
+	/** A map outside the journal: places and routes, all of them or one chosen period. */
+	private drawPeriod(target: L.LayerGroup, base: ExportShape, filtered: ExportShape): L.LatLngTuple[] {
+		const { period, periods, field } = this, el = this.containerEl, bounds: L.LatLngTuple[] = [];
+		const showVisits = this.cfg.show_visits ?? this.settings.showVisitsByDefault;
+		const showRoutes = this.cfg.show_routes ?? this.settings.showRoutesByDefault;
+		const on = cssColor(el, "--wd-on", "#7852ee"), off = cssColor(el, "--wd-off", "#8a8a8f"), halo = cssColor(el, "--wd-paper", "#ffffff"), route = cssColor(el, "--wd-route", on);
+		const add = (coordinates: L.LatLngTuple[]) => { for (const coordinate of coordinates) bounds.push(coordinate); };
+		const places = this.places(base), times = placeTimes(places, period, base.exportDate), days = this.byDay();
+		// Other days stay on the map in grey, as long as there are few enough to read.
+		const context = !!period && periods.items.includes(period) && days, strong = days && (!!period || periods.items.length < 2);
+
+		// Years of routes cover the places they connect, so a long history draws them only when asked.
+		if (showRoutes && (days || periods.unit === "month" || this.cfg.show_routes === true || !showVisits || !places.length)) {
+			const line = { color: route, halo, dash: field ? "1 6" : undefined };
+			if (context) {
+				const rest = (base.points ?? []).filter(p => { const t = Date.parse(p.timestamp); return !p.isOutlier && (t < period.start || t >= period.end); });
+				renderRoutes(target, rest, { ...line, color: off, weight: 2, opacity: 0.25 });
+			}
+			const chosen = (filtered.points ?? []).filter(p => !p.isOutlier);
+			add(renderRoutes(target, chosen, { ...line, weight: strong ? 3 : 2, opacity: strong ? 1 : days ? 0.5 : 0.4, ends: !places.length && strong }));
+		}
+		if (showVisits) {
+			const drawn = renderPlaceMarkers(target, times, { color: on, off, halo, numbered: field, by: days ? "minutes" : "visits", rest: context });
+			this.placeMarkers = drawn.markers;
+			add(drawn.bounds);
+		}
+		this.updateText(filtered, times.filter(t => t.visits.length));
+		this.markPicked?.(period ? (periods.items.includes(period) ? period.key : "") : null);
+		return bounds;
+	}
+
+	/** Days are on show: the picker offers them, or one was chosen from the Day menu of a longer history. */
+	private byDay(): boolean {
+		return this.periods.unit === "day" || (!!this.period && !this.periods.items.includes(this.period));
+	}
+
+	private declutter(): void {
+		const { map, dynamicLayers: layers } = this;
+		if (!map || !layers || !this.hasFitInitial || !this.placeMarkers.length) return;
+		const hidden = hiddenMarkers(this.placeMarkers, at => map.latLngToLayerPoint(at));
+		// Drawing order is the order added, so put every marker back when any returns.
+		const next = this.placeMarkers.filter(m => !hidden.has(m));
+		if (next.length === this.placeMarkers.length && next.every(m => layers.hasLayer(m.layer))) return;
+		for (const m of this.placeMarkers) layers.removeLayer(m.layer);
+		for (const m of next) layers.addLayer(m.layer);
+	}
+
+	private updateText(filtered: ExportShape, times: PlaceTime[]): void {
+		const { caption, period, periods, statsEl } = this, stats = computeStats(filtered), byDay = this.byDay();
+		if (caption) {
+			const places = plural(times.length, "place"), visits = times.reduce((sum, t) => sum + t.visits.length, 0);
+			caption.label.textContent = period ? periodTitle(period, byDay ? "day" : periods.unit) : rangeTitle(periods);
+			caption.detail.textContent = [
+				times.length ? (byDay ? places : `${plural(visits, "visit")} to ${places}`) : "",
+				stats.totalDistanceKm > 0 ? kmLabel(stats.totalDistanceKm) : "",
+				!times.length && filtered.outings?.length ? plural(filtered.outings.length, "outing") : "",
+			].filter(Boolean).join(", ") || "Nothing recorded";
+		}
+		if (statsEl) statsEl.textContent = statsLine(stats);
+		const list = this.placeList;
+		if (!list) return;
+		list.empty();
+		const ranked = times.slice().sort((a, b) => a.place.rank - b.place.rank).filter(t => t.place.rank <= NUMBERED_PLACES);
+		const row = (parent: HTMLElement, { place, visits, minutes }: PlaceTime) => {
+			const item = parent.createEl("li", { cls: place.rank === 1 ? "is-main" : "" });
+			item.createEl("b", { text: String(place.rank) });
+			item.createSpan({ text: placeLabel(place) });
+			item.createSpan({ text: minutes > 0 ? spanLabel(minutes) : plural(visits.length, "visit") });
+		};
+		const first = list.createEl("ol");
+		for (const time of ranked.slice(0, 8)) row(first, time);
+		if (ranked.length > 8) {
+			const more = list.createEl("details");
+			more.createEl("summary", { text: `${ranked.length - 8} more` });
+			const rest = more.createEl("ol");
+			for (const time of ranked.slice(8)) row(rest, time);
+		}
+	}
+
+	/** `move` keeps the view steady unless the chosen period is elsewhere or tiny; `keep` never moves it. */
+	private applyFilter(view: "fit" | "move" | "keep" = "fit"): void {
+		this.drawLayers(view);
+		this.declutter();
+	}
+
+	private drawLayers(view: "fit" | "move" | "keep"): void {
 		const map = this.map;
 		const target = this.dynamicLayers;
 		if (!map || !target || !this.fullData) return;
@@ -356,8 +515,15 @@ export class MapRenderChild extends MarkdownRenderChild {
 			this.stopPlayback?.(); this.stopPlayback = null;
 			this.focusLayer?.clearLayers();
 			target.clearLayers();
+			this.placeMarkers = [];
 
-			let filtered = filterData(this.fullData, this.filter);
+			const base = this.timeFiltered(this.fullData);
+			let filtered = base;
+			const period = this.period;
+			if (period && !this.cfg.journal) {
+				const inside = (iso: string) => { const time = Date.parse(iso); return time >= period.start && time < period.end; };
+				filtered = { ...base, visits: base.visits && visitsIn(base.visits, period, base.exportDate), points: base.points?.filter(p => inside(p.timestamp)) ?? null, outings: base.outings?.filter(o => inside(o.startedAt)) };
+			}
 			if (this.cfg.journal && this.selectedDay) {
 				filtered = filterData(this.fullData, { ...this.filter, day: this.selectedDay });
 				filtered.visits = dayVisits(this.fullData, this.selectedDay).filter(v => {
@@ -375,11 +541,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 				});
 			}
 
-			const showVisits = this.cfg.show_visits ?? this.settings.showVisitsByDefault;
-			const showRoutes = this.cfg.show_routes ?? this.settings.showRoutesByDefault;
 			const showOutliers = this.settings.showOutliersByDefault;
-
-			const visits = showVisits && filtered.visits ? filtered.visits : [];
 			const allPoints = filtered.points ?? [];
 			const cleanPoints = allPoints.filter((p) => !p.isOutlier);
 			const outlierPoints = allPoints.filter((p) => p.isOutlier);
@@ -399,21 +561,16 @@ export class MapRenderChild extends MarkdownRenderChild {
 				});
 			}
 			if (outings.length > 0) {
-				bounds.push(...renderOutingEndpoints(target, outings, this.settings.routeColor));
+				bounds.push(...renderOutingEndpoints(target, outings, cssColor(this.containerEl, "--wd-route", "#7852ee")));
 			}
 
-			const drawVisits = () => {
-				const color = this.cfg.journal ? (visit: Visit) => journalColor(this.containerEl, placeInk(visit,this.journalStore?.snapshot.places)) : this.settings.markerColor;
-				// Not push(...): years of points are more arguments than a call can take.
-				for (const coordinate of renderVisitMarkers(target, visits, color)) bounds.push(coordinate);
-			};
-			const drawRoutes = () => {
-				if (!showRoutes) return;
-				for (const coordinate of renderRoutePolyline(target, cleanPoints, this.cfg.journal ? journalColor(this.containerEl, 2) : this.settings.routeColor)) bounds.push(coordinate);
-			};
-			// Years of routes would cover every place, so they go underneath.
-			if (isLarge(filtered)) { drawRoutes(); drawVisits(); }
-			else { drawVisits(); drawRoutes(); }
+			// Not push(...): years of points are more arguments than a call can take.
+			const add = (coordinates: L.LatLngTuple[]) => { for (const coordinate of coordinates) bounds.push(coordinate); };
+			if (this.cfg.journal) {
+				const color = cssColor(this.containerEl, "--wd-text", "#1b2742");
+				if (this.cfg.show_routes ?? this.settings.showRoutesByDefault) add(renderRoutes(target, cleanPoints, { color, halo: color, weight: 2.5, opacity: 0.9, dash: this.field ? "1 6" : undefined }));
+				if (this.cfg.show_visits ?? this.settings.showVisitsByDefault) add(renderVisitMarkers(target, filtered.visits ?? [], visit => journalColor(this.containerEl, placeInk(visit, this.journalStore?.snapshot.places))));
+			} else add(this.drawPeriod(target, base, filtered));
 
 			if (showOutliers && outlierPoints.length > 0) {
 				bounds.push(
@@ -453,6 +610,11 @@ export class MapRenderChild extends MarkdownRenderChild {
 				return;
 			}
 
+			if (view !== "fit" && this.hasFitInitial) {
+				if (view === "keep") return;
+				const chosen = L.latLngBounds(bounds), near = map.getBounds().contains(chosen) && map.getBoundsZoom(chosen) - map.getZoom() < 2.5;
+				if (this.period && near) return;
+			}
 			if (bounds.length === 1) {
 				map.setView(bounds[0], this.cfg.zoom ?? 14);
 			} else {
@@ -476,7 +638,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 		this.focusLayer.clearLayers();
 		const coordinate: L.LatLngTuple = [visit.latitude, visit.longitude];
 		this.map.setView(coordinate, this.cfg.zoom ?? 14);
-		L.circleMarker(coordinate, { radius: 12, color: this.settings.markerColor, weight: 3, fillOpacity: 0.6 })
+		L.circleMarker(coordinate, { radius: 12, color: cssColor(this.containerEl, "--wd-on", "#7852ee"), weight: 3, fillOpacity: 0.6 })
 			.bindPopup(buildVisitPopup(visit)).addTo(this.focusLayer).openPopup();
 		this.map.getContainer().scrollIntoView({ block: "nearest" });
 	}

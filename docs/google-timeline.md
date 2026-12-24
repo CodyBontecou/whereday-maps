@@ -22,12 +22,13 @@ Any folder works. If you set an **Exports folder** in the plugin's settings, a b
 ````markdown
 ```whereday
 source: Timeline.json
-show_stats: true
 tile_provider: osm
 ```
 ````
 
 `tile_provider: osm` loads streets from OpenStreetMap. Leave it out to use the map style in your settings.
+
+A long history gets a button per year and shows places only. Add `show_routes: true` to draw every route too.
 
 One trip:
 
@@ -36,7 +37,6 @@ One trip:
 source: Timeline.json
 from: 2024-06-01
 until: 2024-06-14
-interactive: true
 ```
 ````
 

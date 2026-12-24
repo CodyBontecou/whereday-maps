@@ -8,6 +8,7 @@ import {
 	normalizeExportFolderPathTemplate,
 	normalizeVaultFolder,
 } from "./export-layout";
+import { MapStyle, StreetStyle } from "./look";
 import type IsoMeMapsPlugin from "./main";
 
 export type TileProviderId =
@@ -104,6 +105,9 @@ export interface IsoMeSettings {
 	defaultHeight: number;
 	defaultCenter: [number, number];
 	defaultZoom: number;
+	mapStyle: MapStyle;
+	streets: StreetStyle;
+	/** Empty follows the vault's accent color. */
 	markerColor: string;
 	routeColor: string;
 	outlierColor: string;
@@ -112,7 +116,13 @@ export interface IsoMeSettings {
 	showOutliersByDefault: boolean;
 	/** Set once the keyless CARTO presets have been switched to OpenStreetMap. */
 	cartoMigrated: boolean;
+	/** Set once the old default teal and blue, which every vault saved, have been cleared. */
+	accentMigrated: boolean;
 }
+
+/** Defaults up to 0.9. They were saved with every other setting, so on their own they aren't a choice. */
+export const OLD_MARKER_COLOR = "#2dd4bf";
+export const OLD_ROUTE_COLOR = "#2563eb";
 
 // Keep the legacy URL recognizable without silently changing saved providers.
 // New installs start without external tile requests; provider access policies
@@ -133,13 +143,16 @@ export const DEFAULT_SETTINGS: IsoMeSettings = {
 	defaultHeight: 400,
 	defaultCenter: [0, 0],
 	defaultZoom: 11,
-	markerColor: "#2dd4bf",
-	routeColor: "#2563eb",
+	mapStyle: "default",
+	streets: "quiet",
+	markerColor: "",
+	routeColor: "",
 	outlierColor: "#f59e0b",
 	showVisitsByDefault: true,
 	showRoutesByDefault: true,
 	showOutliersByDefault: false,
 	cartoMigrated: false,
+	accentMigrated: false,
 };
 
 const EXPORT_FOLDER_GRANULARITY_OPTIONS: Record<ExportFolderGranularity, string> = {
@@ -311,13 +324,31 @@ export class IsoMeSettingTab extends PluginSettingTab {
 				heading: "Map defaults",
 				items: [
 					{
+						name: "Style",
+						desc: "Default blends into your theme. Field notes is a paper card with numbered places. A block can choose with `style: default` or `style: field-notes`. Reload open notes to see the change.",
+						control: { type: "dropdown", key: "mapStyle", options: { default: "Default", "field-notes": "Field notes" } },
+					},
+					{
+						name: "Street colors",
+						desc: "Quiet draws street maps in soft grey, and dark in a dark theme, so your places stand out. Satellite, topographic, dark and custom maps always keep their colors. Per block: `streets: quiet` or `streets: color`.",
+						control: { type: "dropdown", key: "streets", options: { quiet: "Quiet grey", color: "Original colors" } },
+					},
+					{
 						name: "Default map height",
 						desc: "Pixel height for maps that don't specify `height:` in the block.",
 						control: { type: "number", key: "defaultHeight", min: 1, step: 1 },
 					},
 					{ name: "Default zoom", control: { type: "number", key: "defaultZoom", step: 1 } },
-					{ name: "Route color", control: { type: "text", key: "routeColor" } },
-					{ name: "Visit marker color", control: { type: "text", key: "markerColor" } },
+					{
+						name: "Route color",
+						desc: "A CSS color such as #2563eb. Leave empty to use your theme's accent color. Field notes has its own colors.",
+						control: { type: "text", key: "routeColor", placeholder: "Accent color" },
+					},
+					{
+						name: "Visit marker color",
+						desc: "Leave empty to use your theme's accent color.",
+						control: { type: "text", key: "markerColor", placeholder: "Accent color" },
+					},
 					{
 						name: "GPS glitch (outlier) color",
 						desc: "Color for points Whereday has flagged as outliers when shown.",
@@ -432,6 +463,12 @@ export class IsoMeSettingTab extends PluginSettingTab {
 				break;
 			case "defaultZoom":
 				settings.defaultZoom = finiteNumber(value, DEFAULT_SETTINGS.defaultZoom);
+				break;
+			case "mapStyle":
+				settings.mapStyle = value === "field-notes" ? "field-notes" : "default";
+				break;
+			case "streets":
+				settings.streets = value === "color" ? "color" : "quiet";
 				break;
 			case "markerColor":
 				settings.markerColor = stringValue(value).trim() || DEFAULT_SETTINGS.markerColor;

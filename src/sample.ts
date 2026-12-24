@@ -55,10 +55,13 @@ function block(lines: string[]): string[] {
 export function sampleNote(): string {
 	return [
 		"Four weeks of invented visits in San Francisco. Change any block below to see what it does.", "",
-		"## One day on a map", "",
+		"## A week on a map", "",
+		"Choose a day under the map to see where it went. Color in the small bars is time away from the main place.", "",
 		"The streets come from OpenStreetMap. Remove the `tile_provider` line to use the map style in your settings.", "",
-		...block(["from: 2026-05-14", "until: 2026-05-14", "show_stats: true", "tile_provider: osm"]),
-		"## The same day as a strip and a dial", "",
+		...block(["from: 2026-05-11", "until: 2026-05-17", "tile_provider: osm"]),
+		"## The same week as field notes", "",
+		...block(["style: field-notes", "from: 2026-05-11", "until: 2026-05-17", "tile_provider: osm"]),
+		"## One day as a strip and a dial", "",
 		...block(["view: stay-strip", "date: 2026-05-14"]),
 		...block(["view: day-dial", "date: 2026-05-14"]),
 		"## Habits over four weeks", "",

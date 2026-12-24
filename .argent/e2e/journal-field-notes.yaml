@@ -10,7 +10,7 @@ steps:
       text: 03 Views
   - await:
       visible:
-        text: 2 stays · 24h local day
+        text: Sample Park
   - tap:
       text: 05 Journal
   - await:

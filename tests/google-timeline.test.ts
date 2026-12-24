@@ -5,7 +5,8 @@ import { loadExports } from '../src/data-loader';
 import { googleTimelineKind, parseGoogleTimeline } from '../src/google-timeline-parser';
 import { trackSegments } from '../src/journal';
 import { MapRenderChild } from '../src/render/map-block';
-import { renderVisitMarkers } from '../src/render/visits';
+import { renderPlaceMarkers } from '../src/render/visits';
+import { groupPlaces, placeTimes } from '../src/places';
 import { computeStats } from '../src/render/stats-bar';
 import { DEFAULT_SETTINGS } from '../src/settings';
 import { Element } from './host/element';
@@ -82,11 +83,10 @@ test('detection leaves other formats alone and explains Records.json', async () 
 test('years of visits share one marker per place, with an escaped summary', () => {
   const visits = Array.from({ length: 1501 }, (_, i) => ({ latitude: i % 3 ? 10.00001 * (i % 3) : 30, longitude: 20, arrivedAt: new Date(2015, 0, 1 + i, 12).toISOString(), departedAt: null, durationMinutes: 60, locationName: i % 3 ? null : '<b>Cafe' }));
   markers.length = 0;
-  const bounds = renderVisitMarkers({} as never, visits, '#000');
+  const { bounds } = renderPlaceMarkers({} as never, placeTimes(groupPlaces(visits)), { color: '#000', off: '#888', halo: '#fff', numbered: false, by: 'visits', rest: false });
   assert.equal(markers.length, 3); assert.equal(bounds.length, 3);
   const cafe = markers.find(m => (m.coordinate as number[])[0] === 30)!;
-  assert.match(cafe.popup!, /&lt;b&gt;Cafe/); assert.match(cafe.popup!, /501 visits · 2015-01-01 → 2019-02-09/); assert.match(cafe.popup!, /Total: 20d 21h/);
-  markers.length = 0; renderVisitMarkers({} as never, visits.slice(0, 1500), '#000'); assert.equal(markers.length, 1500);
+  assert.match(cafe.popup!, /&lt;b&gt;Cafe/); assert.match(cafe.popup!, /501 visits · 2015-01-01 → 2019-02-09/); assert.match(cafe.popup!, /Total: 501 h/);
 });
 
 test('distance over many days adds up every track', () => {

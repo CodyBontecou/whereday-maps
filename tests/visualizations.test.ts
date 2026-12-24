@@ -47,7 +47,7 @@ for(const view of ['stay-strip','day-dial','return-calendar','weekly-rhythm'] as
   const text=parent.all().map(e=>e.textContent).join('\n');assert.ok(!text.includes('Field Journal'));assert.ok(!text.includes('Create or refresh'));assert.equal(maps.length,0);
   assert.ok(parent.all().some(e=>e.attributes['aria-label']));
   if(view==='stay-strip'||view==='day-dial'){
-    const selected=parent.all().find(e=>e.attributes['aria-label']==='Select a stay')!;selected.value='1';selected.dispatch('change');assert.ok(parent.all().some(e=>e.textContent==='Invented Cafe'));
+    const rows=parent.all().filter(e=>e.tag==='li').map(row=>row.children.map(c=>c.textContent).slice(1));assert.deepEqual(rows.map(r=>[r[1],r[2]]),[['Invented Park','1 h'],['Invented Cafe','1 h']]);
   }
   dispose();
 });

@@ -1,5 +1,4 @@
-import { DetectedFormat, ExportShape } from "../types";
-import { formatClass, formatLabel } from "./stats-bar";
+import { ExportShape } from "../types";
 
 export interface FilterState {
 	day: string | null;
@@ -82,18 +81,14 @@ export function buildControls(
 	days: string[],
 	initial: FilterState,
 	onChange: (state: FilterState) => void,
-	detectedFormat?: DetectedFormat,
+	/** Off when the buttons under the map already offer every day. */
+	chooseDay = true,
 ): HTMLElement {
 	const el = parent.createDiv({ cls: "iso-me-controls" });
 	const state: FilterState = { ...initial };
 
-	// Format badge
-	if (detectedFormat) {
-		const badge = el.createSpan({ cls: `iso-me-format-badge ${formatClass(detectedFormat)}` });
-		badge.textContent = formatLabel(detectedFormat);
-	}
-
 	const dayWrap = el.createEl("label", { cls: "iso-me-control" });
+	if (!chooseDay) dayWrap.remove();
 	dayWrap.createSpan({ text: "Day", cls: "iso-me-control-label" });
 	const daySelect = dayWrap.createEl("select", { cls: "iso-me-day-select" });
 	const allOpt = daySelect.createEl("option", { text: "All days" });

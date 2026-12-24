@@ -1,5 +1,6 @@
 import './google-timeline.test';
 import './sample.test';
+import './redesign.test';
 import './hardening.test';
 import './resilience.test';
 import './settings-tab.test';

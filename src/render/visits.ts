@@ -1,6 +1,6 @@
-import { durationLabel } from "../journal";
 import * as L from "leaflet";
-import { localDay } from "../atlas";
+import { localDay, sortedVisits } from "../atlas";
+import { placeLabel, PlaceTime, spanLabel } from "../places";
 import { Visit } from "../types";
 
 export function escapeHtml(value: string): string {
@@ -47,7 +47,7 @@ export function buildVisitPopup(visit: Visit): string {
 	parts.push(
 		`<div class="iso-me-popup-times">${escapeHtml(fmtDateTime(visit.arrivedAt))} → ${escapeHtml(fmtDateTime(visit.departedAt))}</div>`,
 	);
-	const dur = visit.durationMinutes == null ? "—" : durationLabel(visit.durationMinutes);
+	const dur = visit.durationMinutes == null ? "—" : spanLabel(visit.durationMinutes);
 	if (dur !== "—") {
 		parts.push(
 			`<div class="iso-me-popup-duration">Duration: ${escapeHtml(dur)}</div>`,
@@ -67,43 +67,74 @@ export function buildVisitPopup(visit: Visit): string {
 	return parts.join("");
 }
 
-/** Past this many visits, repeat stays are drawn as one marker per place. */
-const MANY_VISITS = 1500;
+/** One popup per place: the visit itself, or a short list with the notes people wrote. */
+export function buildPlacePopup({ place, visits, minutes }: PlaceTime): string {
+	if (visits.length === 1) return buildVisitPopup(visits[0]);
+	const newest = sortedVisits(visits).reverse(), oldest = newest[newest.length - 1];
+	const parts = [
+		place.name ? `<div class="iso-me-popup-title">${escapeHtml(place.name)}</div>` : "",
+		place.address ? `<div class="iso-me-popup-address">${escapeHtml(place.address)}</div>` : "",
+		`<div class="iso-me-popup-times">${visits.length.toLocaleString()} visits · ${escapeHtml(localDay(new Date(oldest.arrivedAt)))} → ${escapeHtml(localDay(new Date(newest[0].arrivedAt)))}</div>`,
+		minutes > 0 ? `<div class="iso-me-popup-duration">Total: ${escapeHtml(spanLabel(minutes))}</div>` : "",
+	];
+	if (visits.length <= POPUP_VISITS) for (const v of newest) {
+		parts.push(`<div class="iso-me-popup-visit">${escapeHtml(fmtDateTime(v.arrivedAt))}${v.durationMinutes == null ? "" : ` · ${escapeHtml(spanLabel(v.durationMinutes))}`}</div>`);
+		if (v.notes) parts.push(`<div class="iso-me-popup-notes">${escapeHtml(v.notes)}</div>`);
+	}
+	return parts.join("");
+}
+const POPUP_VISITS = 8;
+/** Numbers past this would cover the map; those places are plain dots. */
+export const NUMBERED_PLACES = 20;
 
-function renderPlaces(target: L.LayerGroup, visits: Visit[], color: string | ((visit: Visit) => string)): L.LatLngTuple[] {
-	const places = new Map<string, Visit[]>();
-	for (const v of visits) {
-		// About 50 m, so a place keeps one marker when its recorded position drifts a little.
-		const key = `${Math.round(v.latitude * 2000)}:${Math.round(v.longitude * 2000)}`, group = places.get(key);
-		if (group) group.push(v); else places.set(key, [v]);
+export interface PlaceLook { color: string; off: string; halo: string; numbered: boolean; by: "minutes" | "visits"; /** Draw places without visits in the chosen period, in grey. */ rest: boolean }
+
+export interface PlaceMarker { layer: L.Layer; at: L.LatLngTuple; radius: number; here: boolean }
+
+/** Zoomed out, a city's small places would bury its main one. Leave out markers whose middle is under a bigger one. */
+export function hiddenMarkers(markers: PlaceMarker[], position: (at: L.LatLngTuple) => { x: number; y: number }): Set<PlaceMarker> {
+	const kept: { x: number; y: number; radius: number }[] = [], hidden = new Set<PlaceMarker>();
+	for (const marker of markers.slice().sort((a, b) => Number(b.here) - Number(a.here) || b.radius - a.radius)) {
+		const { x, y } = position(marker.at);
+		if (kept.some(k => (k.x - x) ** 2 + (k.y - y) ** 2 < k.radius ** 2)) hidden.add(marker);
+		else kept.push({ x, y, radius: marker.radius });
 	}
-	const bounds: L.LatLngTuple[] = [];
-	const most = [...places.values()].reduce((max, group) => Math.max(max, group.length), 1);
-	for (const group of [...places.values()].sort((a, b) => b.length - a.length)) {
-		const newest = group.reduce((a, b) => Date.parse(b.arrivedAt) > Date.parse(a.arrivedAt) ? b : a);
-		const oldest = group.reduce((a, b) => Date.parse(b.arrivedAt) < Date.parse(a.arrivedAt) ? b : a);
-		const named = newest.locationName ? newest : group.find(v => v.locationName) ?? newest;
-		const latlng: L.LatLngTuple = [newest.latitude, newest.longitude], ink = typeof color === "function" ? color(newest) : color;
-		const minutes = group.reduce((sum, v) => sum + Math.max(0, v.durationMinutes ?? 0), 0);
-		const popup = group.length === 1 ? buildVisitPopup(newest) : [
-			named.locationName ? `<div class="iso-me-popup-title">${escapeHtml(named.locationName)}</div>` : "",
-			named.address ? `<div class="iso-me-popup-address">${escapeHtml(named.address)}</div>` : "",
-			`<div class="iso-me-popup-times">${group.length.toLocaleString()} visits · ${escapeHtml(localDay(new Date(oldest.arrivedAt)))} → ${escapeHtml(localDay(new Date(newest.arrivedAt)))}</div>`,
-			minutes > 0 ? `<div class="iso-me-popup-duration">Total: ${escapeHtml(durationLabel(minutes))}</div>` : "",
-		].join("");
-		L.circleMarker(latlng, { radius: 5 + 14 * (group.length / most) ** 0.6, color: ink, fillColor: ink, fillOpacity: 0.75, weight: 1 })
-			.bindPopup(popup).addTo(target);
-		bounds.push(latlng);
-	}
-	return bounds;
+	return hidden;
 }
 
+export function renderPlaceMarkers(target: L.LayerGroup, times: PlaceTime[], look: PlaceLook): { bounds: L.LatLngTuple[]; markers: PlaceMarker[] } {
+	const bounds: L.LatLngTuple[] = [], markers: PlaceMarker[] = [], timed = look.by === "minutes" && times.some(t => t.minutes > 0);
+	const size = (t: PlaceTime) => timed ? t.minutes : t.visits.length;
+	const most = times.reduce((max, t) => Math.max(max, size(t)), 0) || 1;
+	// Quiet places first, then big before small, so nothing hides under a bigger circle.
+	const order = times.filter(t => look.rest || t.visits.length).sort((a, b) => Number(a.visits.length > 0) - Number(b.visits.length > 0) || size(b) - size(a));
+	for (const time of order) {
+		const { place } = time, here = time.visits.length > 0, at: L.LatLngTuple = [place.latitude, place.longitude];
+		const popup = buildPlacePopup(here ? time : { place, visits: place.visits, minutes: place.minutes });
+		if (look.numbered && place.rank <= NUMBERED_PLACES) {
+			const side = place.rank === 1 ? 34 : 26, label = `${place.rank}. ${placeLabel(place)}`;
+			const layer = L.marker(at, {
+				icon: L.divIcon({ className: `wd-pin${here ? place.rank === 1 ? " is-main" : "" : " is-off"}`, html: String(place.rank), iconSize: [side, side] }),
+				title: label, alt: label, zIndexOffset: (here ? 100000 : 0) - place.rank * 1000,
+			}).bindPopup(popup).addTo(target);
+			markers.push({ layer, at, radius: side / 2, here });
+		} else {
+			const radius = here && !look.numbered ? 5 + 13 * Math.sqrt(size(time) / most) : 5;
+			const layer = L.circleMarker(at, { radius, color: look.halo, weight: 2.5, fillColor: here ? look.color : look.off, fillOpacity: 1 })
+				.bindPopup(popup).addTo(target);
+			markers.push({ layer, at, radius, here });
+		}
+		if (here) bounds.push(at);
+	}
+	return { bounds, markers };
+}
+
+/** The journal's markers: one per visit, in the ink its dial uses. */
 export function renderVisitMarkers(
 	target: L.LayerGroup,
 	visits: Visit[],
-	color: string | ((visit: Visit) => string),
+	color: (visit: Visit) => string,
 ): L.LatLngTuple[] {
-	if (visits.length > MANY_VISITS) return renderPlaces(target, visits, color);
 	const bounds: L.LatLngTuple[] = [];
 
 	// Compute duration range for dynamic sizing
@@ -115,7 +146,7 @@ export function renderVisitMarkers(
 	const durRange = maxDur - minDur;
 
 	for (const v of visits) {
-		const ink = typeof color === "function" ? color(v) : color;
+		const ink = color(v);
 		const latlng: L.LatLngTuple = [v.latitude, v.longitude];
 		const radius = durationRadius(v.durationMinutes);
 		const opacity = durationOpacity(v.durationMinutes);

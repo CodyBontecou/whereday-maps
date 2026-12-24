@@ -15,8 +15,6 @@ Everything is read from files already in your vault. The only network requests a
 ````markdown
 ```whereday
 source: exports
-show_stats: true
-interactive: true
 ```
 ````
 
@@ -26,13 +24,17 @@ No export yet? Run **Create sample note** from the command palette. It adds a `W
 
 ### Coming from Google Timeline?
 
-Export Timeline from your phone, put the `Timeline.json` or `location-history.json` file in your vault and point `source` at it. Years of visits and routes show up on one map. [How to export it, and what Google leaves out](docs/google-timeline.md)
+Export Timeline from your phone, put the `Timeline.json` or `location-history.json` file in your vault and point `source` at it. Years of visits show up on one map, with a button per year. [How to export it, and what Google leaves out](docs/google-timeline.md)
 
 ## What you can add to a note
 
 ### Maps
 
-Visits sized by how long you stayed, routes from GPS points, outings, and optional stats, filters, playback and heatmap. Point `source` at one file, a folder, or a date such as `yesterday` or `last 7 days`. In a daily note, `note-date` follows the note's own date.
+Places sized by how long you stayed, routes from GPS points, outings, and optional stats, filters, playback and heatmap. A map of several days has a button per day; choose one to see where it went. The streets are soft grey and the markers use your theme's accent color, in light and dark. Prefer paper? Add `style: field-notes`.
+
+![The same week as field notes: numbered places and the time spent at each](docs/images/field-notes.jpg)
+
+ Point `source` at one file, a folder, or a date such as `yesterday` or `last 7 days`. In a daily note, `note-date` follows the note's own date.
 
 ### Small figures
 

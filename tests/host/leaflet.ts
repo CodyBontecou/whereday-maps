@@ -1,7 +1,7 @@
 // Records rendering boundaries without starting a browser or network.
-export const markers: { coordinate: unknown; popup?: string; target?: unknown }[] = [];
-export function circleMarker(coordinate: unknown, _options: unknown) {
-  const entry = { coordinate, popup: undefined as string | undefined, target: undefined as unknown };
+export const markers: { coordinate: unknown; options?: unknown; popup?: string; target?: unknown }[] = [];
+export function circleMarker(coordinate: unknown, options: unknown) {
+  const entry = { coordinate, options, popup: undefined as string | undefined, target: undefined as unknown };
   markers.push(entry);
   const marker = {
     bindPopup(popup: string) { entry.popup = popup; return marker; },
@@ -20,12 +20,17 @@ export function map(container: unknown, _options: unknown) {
     setView: (...args: unknown[]) => { state.views.push(args); },
     fitBounds: (...args: unknown[]) => { state.views.push(args); },
     panTo: (...args: unknown[]) => { state.views.push(args); },
-    invalidateSize() {},
+    invalidateSize() {}, on() {}, latLngToLayerPoint: ([y, x]: [number, number]) => ({ x: x * 1000, y: y * 1000 }),
+    getBounds: () => ({ contains: () => true }), getBoundsZoom: () => 10, getZoom: () => 10,
     remove() { state.removed = true; },
   };
 }
+export function marker(coordinate: unknown, options: { icon?: { html?: string; className?: string } }) {
+  return Object.assign(circleMarker(coordinate, options), {});
+}
+export function divIcon(options: unknown) { return options; }
 export function layerGroup() {
-  const layer = { addTo(_map: unknown) { return layer; }, clearLayers() {} };
+  const layer = { addTo(_map: unknown) { return layer; }, clearLayers() {}, addLayer() {}, removeLayer() {}, hasLayer: () => true };
   return layer;
 }
 export function latLngBounds(coordinates: unknown) { return coordinates; }

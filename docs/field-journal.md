@@ -18,7 +18,7 @@ tile_provider: none
 
 The date defaults to the current note's YYYY-MM-DD filename when available, otherwise today. Use the Journal date picker or set `date: YYYY-MM-DD`. The sources need to contain the days you want to browse. A date picker cannot fetch data that has not reached the vault.
 
-Journal appearance uses Whereday's paper/navy light palette and navy/amber dark palette, scoped to this block. Serif/monospaced fonts use locally installed Newsreader/IBM Plex Mono or system fallbacks; no fonts are downloaded. `appearance: native` follows the vault's theme colors. The dial and map markers share place inks. The dial has a chronological button list, so color and clock arcs are never the only way to read a visit.
+The journal uses the field notes style: a paper light palette and a navy dark palette, scoped to this block. Serif/monospaced fonts use locally installed Newsreader/IBM Plex Mono or system fallbacks; no fonts are downloaded. `style: default` follows the vault's theme colors. The dial and map markers share place inks. The dial has a chronological button list, so color and clock arcs are never the only way to read a visit.
 
 ## Field Notes
 
@@ -69,7 +69,7 @@ Open **Recall Queries**, enter text and optionally choose app confirmation, mini
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `journal` | false | Complete daily journal and expandable tools. |
-| `appearance` | Whereday for journal; native for legacy | `whereday` or `native`. |
+| `style` | `field-notes` for the journal | `field-notes` or `default`. The older `appearance: whereday` and `appearance: native` still work. |
 | `show_receipt` | true in journal | Export receipt and manual refresh. |
 | `show_passports` | true in journal | Reviewed place-note tools. |
 | `show_review` | true in journal | Local evidence review. |

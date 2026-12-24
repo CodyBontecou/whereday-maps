@@ -12,7 +12,7 @@ function tab(settings: Partial<IsoMeSettings> = {}) {
 
 test('every setting is offered to Obsidian settings search exactly once', () => {
   const keys = tab().tab.getSettingDefinitions().flatMap(group => group.items.map(item => item.control.key as string));
-  const notShown = ['defaultCenter', 'cartoMigrated'];
+  const notShown = ['defaultCenter', 'cartoMigrated', 'accentMigrated'];
   assert.deepEqual([...keys].sort(), Object.keys(DEFAULT_SETTINGS).filter(key => !notShown.includes(key)).sort());
 });
 
