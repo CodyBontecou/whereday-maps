@@ -128,6 +128,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 			if (!this.cfg.view && (this.cfg.journal || this.cfg.show_review || this.cfg.show_passports || this.cfg.show_chapters || this.cfg.show_recall)) {
 				this.journalStore = journalRepository(this.app);
 				await this.journalStore.load();
+				this.journalStore.adoptVisitIds(data.visits ?? []);
 			}
 		} catch (e) {
 			if (version !== this.renderVersion) return;

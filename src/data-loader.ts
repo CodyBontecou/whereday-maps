@@ -393,7 +393,8 @@ function preprocessSourceGroups(
 			}
 			continue;
 		}
-		if (folder && !trimmed.includes("/")) {
+		// Naming the exports folder itself means that folder, not one inside it.
+		if (folder && !trimmed.includes("/") && normalizeVaultFolder(trimmed) !== folder) {
 			out.push({ paths: [joinVaultPath(folder, trimmed)], alternatives: false });
 			continue;
 		}

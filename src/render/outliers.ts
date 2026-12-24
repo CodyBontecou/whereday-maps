@@ -1,5 +1,6 @@
 import * as L from "leaflet";
 import { LocationPoint } from "../types";
+import { escapeHtml } from "./visits";
 
 export function renderOutlierMarkers(
 	target: L.LayerGroup,
@@ -16,7 +17,7 @@ export function renderOutlierMarkers(
 			fillOpacity: 0.85,
 			weight: 1,
 		})
-			.bindPopup(`<div class="iso-me-popup-outlier">GPS glitch · ${p.timestamp}</div>`)
+			.bindPopup(`<div class="iso-me-popup-outlier">GPS glitch · ${escapeHtml(p.timestamp)}</div>`)
 			.addTo(target);
 		bounds.push(latlng);
 	}

@@ -1,7 +1,7 @@
 ---
 plugin-id: iso-me-maps
-version: 0.7.15
-last-updated: 2026-11-13
+version: 0.8.1
+last-updated: 2026-12-24
 ---
 
 # Security
@@ -19,6 +19,8 @@ New installs default to **None (local overlays only)**. Existing saved provider 
 | `server.arcgisonline.com` | Optional Esri World Imagery map tiles | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
 | `*.tile.openstreetmap.org` | Optional OpenStreetMap map tiles | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
 | User-configured custom tile host | Optional custom map tiles if the user chooses the Custom tile provider | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
+
+Map attribution from settings or a note is reduced to text and `http(s)` links before display, so it cannot run code.
 
 ## Data Collection
 
