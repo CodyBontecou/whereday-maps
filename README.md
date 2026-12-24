@@ -4,7 +4,7 @@ See where you've been, inside your notes. Whereday Maps turns location exports i
 
 ![A day of visits and routes on a street map, inside an Obsidian note](docs/images/map.jpg)
 
-Everything is read from files already in your vault. The only network requests are for map tiles, and those are off until you choose a map style.
+Everything is read from files already in your vault. The only network requests are for map tiles, and those are off until you choose a map style or add a block that names one.
 
 ## Quick start
 
@@ -22,7 +22,11 @@ interactive: true
 
 For a street map behind your visits, choose a **Tile provider** in **Settings → Whereday Maps**.
 
-No export yet? Copy [the example export](examples/san-francisco-combined.json) into your vault and point `source` at it.
+No export yet? Run **Create sample note** from the command palette. It adds a `Whereday sample` folder with a note of maps and figures, made from invented visits in San Francisco. Its map loads streets from OpenStreetMap.
+
+### Coming from Google Timeline?
+
+Export Timeline from your phone, put the `Timeline.json` or `location-history.json` file in your vault and point `source` at it. Years of visits and routes show up on one map. [How to export it, and what Google leaves out](docs/google-timeline.md)
 
 ## What you can add to a note
 
@@ -45,6 +49,7 @@ A daily page with your stops, plus place pages, trip chapters and searches you c
 | Source | Formats |
 | --- | --- |
 | Whereday (formerly iso.me) | JSON, CSV, Markdown, GeoJSON, GPX |
+| Google Timeline | JSON from the phone app, or older Takeout files |
 | OwnTracks | JSON |
 | Overland | JSON |
 | Other apps | GPX |

@@ -3,6 +3,9 @@ import * as L from "leaflet";
 import { LocationPoint } from "../types";
 
 const MAX_POINTS = 1500;
+/** Past this many tracks, start and end dots would hide the map. */
+const MANY_TRACKS = 150;
+const MANY_TRACKS_POINTS = 60000;
 
 function downsample<T>(arr: T[], max: number): T[] {
 	if (arr.length <= max) return arr;
@@ -43,7 +46,33 @@ function formatDistance(meters: number): string {
 
 export function renderRoutePolyline(target: L.LayerGroup, points: LocationPoint[], color: string): L.LatLngTuple[] {
 	const bounds: L.LatLngTuple[] = [];
-	for (const segment of trackSegments(points)) bounds.push(...renderSegment(target,segment,color));
+	const segments = trackSegments(points);
+	if (segments.length > MANY_TRACKS) return renderManyTracks(target, segments, color);
+	for (const segment of segments) bounds.push(...renderSegment(target,segment,color));
+	return bounds;
+}
+
+/** Years of days as one thin layer. Each track is thinned evenly but keeps its ends. */
+function renderManyTracks(target: L.LayerGroup, segments: LocationPoint[][], color: string): L.LatLngTuple[] {
+	const total = segments.reduce((sum, segment) => sum + segment.length, 0);
+	const share = Math.min(1, MANY_TRACKS_POINTS / total);
+	const lines: L.LatLngTuple[][] = [], bounds: L.LatLngTuple[] = [];
+	let meters = 0;
+	for (const segment of segments) {
+		const line = downsample(segment, Math.max(2, Math.ceil(segment.length * share))).map(p => [p.latitude, p.longitude] as L.LatLngTuple);
+		for (const coordinate of line) bounds.push(coordinate);
+		if (line.length === 1) {
+			L.circleMarker(line[0], { radius: 2, color, fillColor: color, fillOpacity: 0.6, weight: 0 }).addTo(target);
+			continue;
+		}
+		meters += totalDistanceMeters(segment);
+		lines.push(line);
+	}
+	if (lines.length) {
+		L.polyline(lines, { color, weight: 1.5, opacity: 0.5, lineCap: "round", lineJoin: "round" })
+			.bindPopup(`<div class="iso-me-route-popup"><div><strong>${lines.length.toLocaleString()} tracks:</strong> ${formatDistance(meters)}</div></div>`)
+			.addTo(target);
+	}
 	return bounds;
 }
 

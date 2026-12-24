@@ -57,7 +57,7 @@ export interface Outing {
 }
 
 /** The detected format of an export file. */
-export type DetectedFormat = "iso-me-json" | "iso-me-csv" | "iso-me-markdown" | "owntracks" | "overland" | "gpx" | "geojson" | "whereday-outings" | "unknown-json";
+export type DetectedFormat = "iso-me-json" | "iso-me-csv" | "iso-me-markdown" | "owntracks" | "overland" | "google-timeline" | "gpx" | "geojson" | "whereday-outings" | "unknown-json";
 
 export interface SourceReceipt {
 	path: string;

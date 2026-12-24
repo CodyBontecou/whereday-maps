@@ -27,6 +27,9 @@ import { renderRoutePolyline } from "./routes";
 import { computeStats, renderStatsBar } from "./stats-bar";
 import { renderVisitMarkers, buildVisitPopup } from "./visits";
 
+const isLarge = (data: ExportShape) => (data.visits?.length ?? 0) + (data.points?.length ?? 0) > 5000;
+const KEEP_GOING_KEY = "whereday-maps-keep-going-hidden";
+
 export class MapRenderChild extends MarkdownRenderChild {
 	private map: L.Map | null = null;
 	private widgetDispose: (() => void) | null = null;
@@ -116,7 +119,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 		const previous = this.archiveData ?? undefined;
 		if (!this.cfg.source && !this.cfg.sources?.length) {
 			this.renderError(
-				"Missing required `source:` (or `sources:`) key. Point it at a Whereday export file (.json, .geojson, .csv, .md, or .gpx).",
+				"Missing required `source:` (or `sources:`) key. Point it at a Whereday export file (.json, .geojson, .csv, .md, or .gpx). To see an example, run “Create sample note” from the command palette.",
 			);
 			return;
 		}
@@ -225,7 +228,11 @@ export class MapRenderChild extends MarkdownRenderChild {
 			zoomControl: true,
 			attributionControl: true,
 			scrollWheelZoom: false,
+			// One canvas instead of an SVG element per shape keeps years of data smooth.
+			preferCanvas: isLarge(data),
 		});
+		// Only a map of the whole export knows where it ends.
+		if (data.detectedFormat === "google-timeline" && !this.cfg.journal && !daily && !this.cfg.from && !this.cfg.until) this.renderKeepGoing(data);
 		this.map = map;
 
 		const tileLayer = resolveTileLayer(this.settings, {
@@ -395,15 +402,18 @@ export class MapRenderChild extends MarkdownRenderChild {
 				bounds.push(...renderOutingEndpoints(target, outings, this.settings.routeColor));
 			}
 
-			if (visits.length > 0) {
-				bounds.push(...renderVisitMarkers(target, visits, this.cfg.journal ? visit => journalColor(this.containerEl, placeInk(visit,this.journalStore?.snapshot.places)) : this.settings.markerColor));
-			}
-
-			if (showRoutes && cleanPoints.length > 0) {
-				bounds.push(
-					...renderRoutePolyline(target, cleanPoints, this.cfg.journal ? journalColor(this.containerEl, 2) : this.settings.routeColor),
-				);
-			}
+			const drawVisits = () => {
+				const color = this.cfg.journal ? (visit: Visit) => journalColor(this.containerEl, placeInk(visit,this.journalStore?.snapshot.places)) : this.settings.markerColor;
+				// Not push(...): years of points are more arguments than a call can take.
+				for (const coordinate of renderVisitMarkers(target, visits, color)) bounds.push(coordinate);
+			};
+			const drawRoutes = () => {
+				if (!showRoutes) return;
+				for (const coordinate of renderRoutePolyline(target, cleanPoints, this.cfg.journal ? journalColor(this.containerEl, 2) : this.settings.routeColor)) bounds.push(coordinate);
+			};
+			// Years of routes would cover every place, so they go underneath.
+			if (isLarge(filtered)) { drawRoutes(); drawVisits(); }
+			else { drawVisits(); drawRoutes(); }
 
 			if (showOutliers && outlierPoints.length > 0) {
 				bounds.push(
@@ -469,6 +479,22 @@ export class MapRenderChild extends MarkdownRenderChild {
 		L.circleMarker(coordinate, { radius: 12, color: this.settings.markerColor, weight: 3, fillOpacity: 0.6 })
 			.bindPopup(buildVisitPopup(visit)).addTo(this.focusLayer).openPopup();
 		this.map.getContainer().scrollIntoView({ block: "nearest" });
+	}
+
+	/** Google stops at the export. One dismissible line says how to continue from there. */
+	private renderKeepGoing(data: ExportShape): void {
+		if (this.app.loadLocalStorage(KEEP_GOING_KEY)) return;
+		let last = -Infinity;
+		for (const v of data.visits ?? []) last = Math.max(last, Date.parse(v.arrivedAt) || -Infinity);
+		for (const p of data.points ?? []) last = Math.max(last, Date.parse(p.timestamp) || -Infinity);
+		if (!Number.isFinite(last)) return;
+		const line = this.containerEl.createEl("p", { cls: "whereday-caption wd-keep-going" });
+		line.createSpan({ text: `Google Timeline ends ${new Date(last).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}. Keep it going with ` });
+		line.createEl("a", { text: "Whereday", href: "https://whereday.com" });
+		line.createSpan({ text: ", from the maker of this plugin. " });
+		const hide = line.createEl("button", { text: "Hide" });
+		hide.type = "button";
+		hide.addEventListener("click", () => { this.app.saveLocalStorage(KEEP_GOING_KEY, true); line.remove(); });
 	}
 
 	private renderError(message: string): void {

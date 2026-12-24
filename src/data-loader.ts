@@ -13,6 +13,7 @@ import {
 import { GPXParseError, parseGPX } from "./gpx-parser";
 import { isGeoJSONCollection, parseGeoJSON } from "./geojson-parser";
 import { MarkdownParseError, parseExportMarkdown } from "./markdown-parser";
+import { googleTimelineKind, parseGoogleTimeline } from "./google-timeline-parser";
 import { isOverlandJSON, parseOverland } from "./overland-parser";
 import { isOwnTracksJSON, parseOwnTracks } from "./owntracks-parser";
 import { ExportShape, LocationPoint, SkippedSource, Visit } from "./types";
@@ -103,6 +104,14 @@ function parseJSONExport(raw: string, path: string): ExportShape {
 		return { ...parseOverland(parsed as Record<string, unknown>), detectedFormat: "overland" };
 	}
 
+	if (googleTimelineKind(parsed)) {
+		try {
+			return parseGoogleTimeline(parsed);
+		} catch (e) {
+			throw new DataLoadError(e instanceof Error ? e.message : String(e), path);
+		}
+	}
+
 	const root = parsed as Record<string, unknown>;
 	const visitsRaw = Array.isArray(root.visits) ? root.visits : null;
 	const pointsRaw = Array.isArray(root.points) ? root.points : null;
@@ -110,7 +119,7 @@ function parseJSONExport(raw: string, path: string): ExportShape {
 
 	if (!visitsRaw && !pointsRaw && !outingsRaw) {
 		throw new DataLoadError(
-			"Export contains no `visits`, `points`, or `outings` arrays, and does not match Whereday GeoJSON, OwnTracks or Overland format.",
+			"Export contains no `visits`, `points`, or `outings` arrays, and does not match Whereday GeoJSON, Google Timeline, OwnTracks or Overland format.",
 			path,
 		);
 	}

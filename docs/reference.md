@@ -677,6 +677,18 @@ interactive: true
 A fully synthetic example is in [`examples/synthetic-whereday.geojson`](../examples/synthetic-whereday.geojson).
 Folder sources, globs, and date-keyword searches also discover `.geojson` files.
 
+### Google Timeline JSON
+
+Detected from the file's contents, so any filename works:
+
+| Export | Recognized by |
+|---|---|
+| Android phone (`Timeline.json`) | `semanticSegments` or `rawSignals` |
+| iPhone (`location-history.json`) | An array of segments with `startTime` and `visit`, `activity` or `timelinePath` |
+| Takeout, Semantic Location History (`2023_MARCH.json`) | `timelineObjects` |
+
+Takeout's `Records.json` is recognized but not read. See the [Google Timeline guide](google-timeline.md) for how to export and how fields are mapped.
+
 ### OwnTracks JSON
 
 File extension: `.json`
@@ -824,6 +836,7 @@ for three invented visit states.
 - Marker radius is based on `durationMinutes` using a logarithmic scale.
 - Marker opacity increases for longer stays.
 - Popup fields are escaped before rendering.
+- With more than 1,500 visits, stays within about 50 m share one marker. Its size shows the number of visits, and its popup shows the total time and the first and last date.
 
 ### Routes
 
@@ -831,6 +844,7 @@ for three invented visit states.
 - Outlier points are always removed before route rendering.
 - Routes with more than 1,500 points are visually downsampled for rendering performance, but popup path distance is computed from the full clean point set.
 - Single-point routes render as one point marker.
+- With more than 150 separate tracks, routes render as one thinner layer without start and end markers, and are thinned to about 60,000 points. Filter to fewer days for full detail.
 
 ### Outliers
 

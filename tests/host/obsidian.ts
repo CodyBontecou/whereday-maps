@@ -8,7 +8,7 @@ export class MarkdownRenderChild {
 }
 export let pluginData: unknown = null;
 export const savedData: unknown[] = [];
-export const commands = new Map<string, {editorCallback: (editor: any) => void}>();
+export const commands = new Map<string, {editorCallback?: (editor: any) => void}>();
 export const processors = new Map<string, (...args: any[]) => unknown>();
 export function setPluginData(data: unknown) { pluginData = data; savedData.length = 0; processors.clear(); commands.clear(); }
 export class Plugin {
@@ -17,11 +17,12 @@ export class Plugin {
   async saveData(data: unknown) { savedData.push(data); }
   registerMarkdownCodeBlockProcessor(language: string, callback: (...args: any[]) => unknown) { processors.set(language, callback); }
   addSettingTab() {}
-  addCommand(command: {id: string; editorCallback: (editor: any) => void}) { commands.set(command.id,command); }
+  addCommand(command: {id: string; editorCallback?: (editor: any) => void}) { commands.set(command.id,command); }
 }
 export let apiVersion = '1.16.0';
 export function setApiVersion(version: string) { apiVersion = version; }
 export const requireApiVersion = (version: string) => Number(apiVersion.split('.')[1]) >= Number(version.split('.')[1]);
+export class Notice { constructor(public message: string) {} }
 export class PluginSettingTab { updates = 0; containerEl = { empty() { drawn.length = 0; } }; update() { this.updates++; } }
 export const drawn: { name: string; kind?: string; value?: unknown; change?: (value: unknown) => Promise<void> }[] = [];
 export class Setting {

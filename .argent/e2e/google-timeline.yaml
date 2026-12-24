@@ -1,0 +1,112 @@
+# Google Timeline exports (Android, iPhone, Takeout, the unreadable Records.json), the Whereday line and the sample note.
+# Prerequisites: npm run build && node scripts/qa-vault.mjs <empty folder>, then Obsidian started on that vault with its own
+#   --user-data-dir, never a personal vault. All places and visits are invented. Dates assume the computer's timezone
+#   matches the one qa-vault.mjs ran in. Needs network for map tiles.
+# Side effects: adds a "Whereday sample" folder and remembers "Hide" for the vault. Before a replay, delete that folder and
+#   clear the "whereday-maps-keep-going-hidden" entry in the vault's local storage.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - tap:
+      text: 01 Nine years
+  - await:
+      visible:
+        text: Google Timeline ends Dec 23, 2024. Keep it going with
+      timeout: 15000
+  - assert:
+      visible:
+        text: 14,258
+  - assert:
+      visible:
+        text: 6,452 visits
+  - tap:
+      text: 03 A week in New York
+  - await:
+      visible:
+        text: Mar 8, 2018 → Mar 13, 2018
+      timeout: 15000
+  - assert:
+      hidden:
+        text: Google Timeline ends Mar 13, 2018. Keep it going with
+  - tap:
+      text: 02 My city
+  - await:
+      visible:
+        text: Google Timeline ends Dec 23, 2024. Keep it going with
+      timeout: 15000
+  - await:
+      idle: true
+  # The Home marker. Large maps draw on one canvas, so a marker has no element to select. Window 1024x800.
+  - tap:
+      x: 0.7355
+      y: 0.5975
+  - await:
+      visible:
+        text: 6,452 visits · 2016-01-01 → 2024-12-23
+  - tap:
+      text: Hide
+  - await:
+      hidden:
+        text: Google Timeline ends Dec 23, 2024. Keep it going with
+  - tap:
+      text: 01 Nine years
+  - await:
+      visible:
+        text: 109,060
+      timeout: 15000
+  - assert:
+      hidden:
+        text: Google Timeline ends Dec 23, 2024. Keep it going with
+  - tap:
+      text: 04 iPhone export
+  - await:
+      visible:
+        text: 1,050
+      timeout: 15000
+  - assert:
+      visible:
+        text: "136"
+  - tap:
+      text: 06 Records
+  - await:
+      visible:
+        text: "Whereday: Records.json is Google's raw sensor log. Use the monthly files
+          in Takeout's Semantic Location History folder, or export Timeline from
+          the Google Maps app."
+  - tap:
+      text: 05 Takeout month
+  - await:
+      visible:
+        text: Mar 1, 2023 → Mar 31, 2023
+      timeout: 15000
+  - tap:
+      text: 2018-03-10
+  - await:
+      visible:
+        text: 5 stays · 24h local day
+      timeout: 15000
+  - tap:
+      text: 07 Journal
+  - await:
+      visible:
+        text: 5 observed stops · 0 short stops hidden · 0 open at export
+      timeout: 15000
+  - tap:
+      text: Open command palette
+  - tool: keyboard
+    args:
+      text: Create sample note
+  - tool: keyboard
+    args:
+      key: enter
+  - await:
+      visible:
+        text: May 14, 2026 → May 14, 2026
+      timeout: 15000
+  - assert:
+      visible:
+        text: 8.6 km
+executionPrerequisite: Obsidian desktop open on a fresh vault from
+  scripts/qa-vault.mjs with community plugins trusted, left sidebar open,
+  settings closed.
