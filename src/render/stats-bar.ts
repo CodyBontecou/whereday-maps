@@ -167,7 +167,7 @@ export function renderStatsBar(parent: HTMLElement, stats: MapStats): HTMLElemen
 
 	if (stats.visitCount > 0) {
 		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: String(stats.visitCount) });
+		pill.createSpan({ cls: "iso-me-stat-value", text: stats.visitCount.toLocaleString() });
 		pill.createSpan({ cls: "iso-me-stat-label", text: stats.visitCount === 1 ? "visit" : "visits" });
 	}
 
@@ -182,7 +182,7 @@ export function renderStatsBar(parent: HTMLElement, stats: MapStats): HTMLElemen
 			? `${Math.round(stats.totalDistanceKm * 1000)} m`
 			: stats.totalDistanceKm < 10
 				? `${stats.totalDistanceKm.toFixed(1)} km`
-				: `${Math.round(stats.totalDistanceKm)} km`;
+				: `${Math.round(stats.totalDistanceKm).toLocaleString()} km`;
 		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
 		pill.createSpan({ cls: "iso-me-stat-value", text: displayKm });
 		pill.createSpan({ cls: "iso-me-stat-label", text: "distance" });
@@ -204,7 +204,7 @@ export function renderStatsBar(parent: HTMLElement, stats: MapStats): HTMLElemen
 	if (stats.topPlace && stats.topPlace.count >= 2) {
 		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
 		pill.createSpan({ cls: "iso-me-stat-value", text: stats.topPlace.name });
-		pill.createSpan({ cls: "iso-me-stat-label", text: `${stats.topPlace.count} visits` });
+		pill.createSpan({ cls: "iso-me-stat-label", text: `${stats.topPlace.count.toLocaleString()} visits` });
 	}
 
 	return el;

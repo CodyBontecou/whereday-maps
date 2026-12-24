@@ -78,6 +78,7 @@ function renderPlaces(target: L.LayerGroup, visits: Visit[], color: string | ((v
 		if (group) group.push(v); else places.set(key, [v]);
 	}
 	const bounds: L.LatLngTuple[] = [];
+	const most = [...places.values()].reduce((max, group) => Math.max(max, group.length), 1);
 	for (const group of [...places.values()].sort((a, b) => b.length - a.length)) {
 		const newest = group.reduce((a, b) => Date.parse(b.arrivedAt) > Date.parse(a.arrivedAt) ? b : a);
 		const oldest = group.reduce((a, b) => Date.parse(b.arrivedAt) < Date.parse(a.arrivedAt) ? b : a);
@@ -90,7 +91,7 @@ function renderPlaces(target: L.LayerGroup, visits: Visit[], color: string | ((v
 			`<div class="iso-me-popup-times">${group.length.toLocaleString()} visits · ${escapeHtml(localDay(new Date(oldest.arrivedAt)))} → ${escapeHtml(localDay(new Date(newest.arrivedAt)))}</div>`,
 			minutes > 0 ? `<div class="iso-me-popup-duration">Total: ${escapeHtml(durationLabel(minutes))}</div>` : "",
 		].join("");
-		L.circleMarker(latlng, { radius: Math.min(18, 3 + Math.log2(group.length + 1) * 1.6), color: ink, fillColor: ink, fillOpacity: 0.75, weight: 1 })
+		L.circleMarker(latlng, { radius: 5 + 14 * (group.length / most) ** 0.6, color: ink, fillColor: ink, fillOpacity: 0.75, weight: 1 })
 			.bindPopup(popup).addTo(target);
 		bounds.push(latlng);
 	}
