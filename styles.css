@@ -667,6 +667,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	font-size: 0.85em;
 }
 
+.iso-me-skipped {
+	margin-bottom: 6px;
+	color: var(--text-muted);
+	font-size: 0.85em;
+}
+.iso-me-skipped p {
+	margin: 4px 0;
+	overflow-wrap: anywhere;
+}
+
 .iso-me-outings {
 	margin-bottom: 12px;
 }

@@ -68,8 +68,15 @@ export interface SourceReceipt {
 	duplicateOf?: string;
 }
 
+export interface SkippedSource {
+	path: string;
+	reason: string;
+}
+
 export interface ExportReceipt {
 	sources: SourceReceipt[];
+	/** Files a folder, glob or date search turned up that are not readable exports. */
+	skipped?: SkippedSource[];
 	duplicateVisits: number;
 	duplicatePoints: number;
 	duplicateOutings: number;

@@ -15,7 +15,7 @@ import { isGeoJSONCollection, parseGeoJSON } from "./geojson-parser";
 import { MarkdownParseError, parseExportMarkdown } from "./markdown-parser";
 import { isOverlandJSON, parseOverland } from "./overland-parser";
 import { isOwnTracksJSON, parseOwnTracks } from "./owntracks-parser";
-import { DetectedFormat, ExportShape, LocationPoint, Visit, Outing } from "./types";
+import { DetectedFormat, ExportShape, LocationPoint, SkippedSource, Visit, Outing } from "./types";
 import { parseOutings } from "./outing-parser";
 
 export interface SourceResolutionSettings {
@@ -157,6 +157,12 @@ const MAX_EXPLICIT_GLOB_DEPTH = 8;
 interface SourceGroup {
 	paths: string[];
 	alternatives: boolean;
+}
+
+interface ResolvedSource {
+	path: string;
+	/** Turned up by a folder, glob or date search rather than named in the block. */
+	found: boolean;
 }
 
 interface ExpandSourceOptions {
@@ -318,19 +324,18 @@ async function expandSourceGroups(
 	app: App,
 	groups: SourceGroup[],
 	settings: SourceResolutionSettings,
-): Promise<string[]> {
-	const seen = new Set<string>();
-	const out: string[] = [];
+): Promise<ResolvedSource[]> {
+	const out = new Map<string, ResolvedSource>();
 	for (const group of groups) {
-		const expanded = await expandSourceGroup(app, group, settings);
-		for (const p of expanded) {
-			if (!seen.has(p)) {
-				seen.add(p);
-				out.push(p);
-			}
+		const named = new Set(group.paths.map((p) => normalizePath(p)));
+		for (const path of await expandSourceGroup(app, group, settings)) {
+			const found = !named.has(path);
+			const seen = out.get(path);
+			if (!seen) out.set(path, { path, found });
+			else if (!found) seen.found = false;
 		}
 	}
-	return out;
+	return [...out.values()];
 }
 
 export async function loadExport(app: App, source: string): Promise<ExportShape> {
@@ -416,7 +421,7 @@ export function preprocessSources(
 }
 
 export async function resolveExportPaths(app: App, sources: string[], settings: SourceResolutionSettings = {}): Promise<string[]> {
-	return expandSourceGroups(app, preprocessSourceGroups(sources, settings), settings);
+	return (await expandSourceGroups(app, preprocessSourceGroups(sources, settings), settings)).map((s) => s.path);
 }
 
 export async function loadExports(
@@ -424,7 +429,24 @@ export async function loadExports(
 	sources: string[],
 	settings: SourceResolutionSettings = {},
 ): Promise<ExportShape> {
-	const expanded = await resolveExportPaths(app, sources, settings);
-	const all = await Promise.all(expanded.map((s) => loadExport(app, s)));
-	return mergeExports(all, expanded);
+	const resolved = await expandSourceGroups(app, preprocessSourceGroups(sources, settings), settings);
+	const results = await Promise.allSettled(resolved.map((s) => loadExport(app, s.path)));
+	const loaded: ExportShape[] = [], paths: string[] = [], skipped: SkippedSource[] = [];
+	let firstError: unknown = null;
+	results.forEach((result, i) => {
+		const { path, found } = resolved[i];
+		if (result.status === "fulfilled") {
+			loaded.push(result.value);
+			paths.push(path);
+			return;
+		}
+		// A file the block names must load. One a search turned up may be any note or half-synced file.
+		if (!found) throw result.reason;
+		firstError ??= result.reason;
+		skipped.push({ path, reason: result.reason instanceof Error ? result.reason.message : String(result.reason) });
+	});
+	if (!loaded.length && firstError) throw firstError;
+	const merged = mergeExports(loaded, paths);
+	if (skipped.length && merged.receipt) merged.receipt.skipped = skipped;
+	return merged;
 }

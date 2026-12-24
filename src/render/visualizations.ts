@@ -145,14 +145,15 @@ function renderRouteCard(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day
 	if(!points.length){parent.createEl("p",{text:`No recorded GPS samples on ${dayLabel(day)}.`,cls:"wd-viz-empty"});return ()=>{};}
 	parent.createEl("p",{text:`${summary.meters<1000?`${Math.round(summary.meters)} m`:`${(summary.meters/1000).toFixed(1)} km`} · ${points.length.toLocaleString()} samples${summary.gaps?` · ${summary.gaps} breaks`:""}`,cls:"wd-viz-caption"});
 	const canvas=parent.createDiv({cls:"wd-viz-route-map"});canvas.style.height=`${Math.max(120,Math.min(480,cfg.height??200))}px`;
+	let disposed=false;
 	const map=L.map(canvas,{zoomControl:true,attributionControl:true,scrollWheelZoom:false});
-	const tiles=resolveTileLayer(settings,cfg);if(!addBasemap(map,tiles))canvas.addClass("wd-viz-map-local");
+	const tiles=resolveTileLayer(settings,cfg);if(!addBasemap(map,tiles,message=>{if(disposed)return;const notice=parent.createEl("p",{text:message,cls:"iso-me-basemap-notice"});notice.setAttribute("role","status");canvas.before(notice);}))canvas.addClass("wd-viz-map-local");
 	const layer=L.layerGroup().addTo(map),color=typeof document!=="undefined"&&document.body.classList.contains("theme-dark")?"#E0B565":"#1E2B45";
 	const stride=Math.max(1,Math.ceil(points.length/4000));
 	for(const segment of summary.segments)if(segment.length>1){const sampled=segment.filter((_,i)=>i===0||i===segment.length-1||i%stride===0);L.polyline(sampled.map(p=>[p.latitude,p.longitude] as L.LatLngTuple),{color,weight:3,opacity:.9}).addTo(layer);}
 	const coordinate=(p:LocationPoint):L.LatLngTuple=>[p.latitude,p.longitude];
 	const cursor=L.circleMarker(coordinate(points[0]),{radius:6,color,weight:2,fillColor:color,fillOpacity:1}).addTo(layer);
-	let fitted=false,disposed=false,index=0,running=false,timer:ReturnType<typeof setTimeout>|undefined;
+	let fitted=false,index=0,running=false,timer:ReturnType<typeof setTimeout>|undefined;
 	const fit=()=>{if(disposed)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;map.invalidateSize({pan:false});if(!fitted){if(points.length===1)map.setView(coordinate(points[0]),cfg.zoom??14);else map.fitBounds(L.latLngBounds(points.map(coordinate)),{padding:[16,16],maxZoom:16,animate:false});fitted=true;}};
 	const row=parent.createDiv({cls:"wd-viz-route-controls"});
 	const play=btn(row,"Play","Play recorded route",()=>{if(disposed)return;if(running)pause();else if(points.length>1){if(index===points.length-1)index=0;running=true;play.textContent="Pause";play.setAttribute("aria-label","Pause recorded route");update();timer=setTimeout(tick,500);}});
