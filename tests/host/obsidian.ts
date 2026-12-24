@@ -1,4 +1,5 @@
 // Minimal host boundaries; no real Obsidian lifecycle or DOM is simulated.
+import { Element as HostElement } from './element';
 import type { Element } from './element';
 export class MarkdownRenderChild {
   constructor(public containerEl: Element) {}
@@ -11,12 +12,33 @@ export const savedData: unknown[] = [];
 export const commands = new Map<string, {editorCallback?: (editor: any) => void}>();
 export const processors = new Map<string, (...args: any[]) => unknown>();
 export function setPluginData(data: unknown) { pluginData = data; savedData.length = 0; processors.clear(); commands.clear(); }
+export const takenExtensions = new Set<string>();
+export class EditableFileView {
+  contentEl = new HostElement('div');
+  file: unknown = null;
+  app: unknown;
+  constructor(leaf: { app: unknown }) { this.app = leaf.app; }
+  onload() {}
+  registerEvent() {}
+  addChild<T extends { onload(): void }>(child: T): T { child.onload(); return child; }
+  removeChild(child: { onunload(): void }) { child.onunload(); }
+  async onLoadFile(file: unknown) { this.file = file; }
+  async onUnloadFile() { this.file = null; }
+  async onRename() {}
+}
 export class Plugin {
   constructor(public app: unknown, public manifest: unknown) {}
   async loadData() { return pluginData; }
   async saveData(data: unknown) { savedData.push(data); }
   registerMarkdownCodeBlockProcessor(language: string, callback: (...args: any[]) => unknown) { processors.set(language, callback); }
   addSettingTab() {}
+  views = new Map<string, unknown>();
+  extensions: string[] = [];
+  registerView(type: string, creator: unknown) { this.views.set(type, creator); }
+  registerExtensions(extensions: string[]) {
+    if (extensions.some(e => takenExtensions.has(e))) throw new Error('Attempting to register an existing file extension');
+    this.extensions.push(...extensions);
+  }
   addCommand(command: {id: string; editorCallback?: (editor: any) => void}) { commands.set(command.id,command); }
 }
 export let apiVersion = '1.16.0';

@@ -8,7 +8,7 @@ import { processors, setPluginData, savedData } from './host/obsidian';
 import { Element } from './host/element';
 
 function plugin() {
-  return new WheredayPlugin({} as App, { id: 'iso-me-maps' } as PluginManifest);
+  return new WheredayPlugin({ workspace: { onLayoutReady() {} } } as unknown as App, { id: 'iso-me-maps' } as PluginManifest);
 }
 
 test('both code fence aliases register the same renderer and preserve block settings', async () => {

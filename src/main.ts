@@ -4,6 +4,7 @@ import {
 	normalizeExportFolderPathTemplate,
 	normalizeVaultFolder,
 } from "./export-layout";
+import { DATA_FILE_EXTENSIONS, DATA_FILE_VIEW, DataFileView } from "./data-file-view";
 import { parseBlockConfig } from "./parser";
 import { MapRenderChild } from "./render/map-block";
 import { openSample } from "./sample";
@@ -22,6 +23,7 @@ import {
 
 export default class IsoMeMapsPlugin extends Plugin {
 	settings: IsoMeSettings = DEFAULT_SETTINGS;
+	private dataFilesShown = false;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -63,6 +65,21 @@ export default class IsoMeMapsPlugin extends Plugin {
 			},
 		});
 		this.addSettingTab(new IsoMeSettingTab(this.app, this));
+
+		this.registerView(DATA_FILE_VIEW, leaf => new DataFileView(leaf, () => this.settings));
+		// Two plugins can't claim one extension. Waiting lets the others go first, so theirs keep working.
+		this.app.workspace.onLayoutReady(() => this.showDataFiles());
+	}
+
+	/** Lists data files in the file explorer. Obsidian can only undo this by unloading the plugin. */
+	showDataFiles(): void {
+		if (!this.settings.showDataFiles || this.dataFilesShown) return;
+		this.dataFilesShown = true;
+		for (const extension of DATA_FILE_EXTENSIONS) {
+			try {
+				this.registerExtensions([extension], DATA_FILE_VIEW);
+			} catch { /* Another plugin already opens these. */ }
+		}
 	}
 
 	async loadSettings(): Promise<void> {

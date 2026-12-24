@@ -176,7 +176,7 @@ test('the Field Journal command inserts a ready-to-parse block using the configu
   const {default:Plugin}=await import('../src/main');
   const {commands,setPluginData}=await import('./host/obsidian');
   setPluginData({exportsFolder:'Location exports'});
-  const plugin=new Plugin({} as App,{} as never); await plugin.onload();
+  const plugin=new Plugin({workspace:{onLayoutReady(){}}} as unknown as App,{} as never); await plugin.onload();
   let inserted=''; commands.get('insert-field-journal')!.editorCallback({replaceSelection:(text:string)=>{inserted=text;}});
   const cfg=parseBlockConfig(inserted.replace(/^```whereday\n/,'').replace(/```\n$/,''));
   assert.equal(cfg.source,'Location exports'); assert.equal(cfg.journal,true); assert.equal(cfg.tile_provider,'none'); assert.equal(cfg.auto_refresh,true);

@@ -75,7 +75,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 		private app: App,
 		private settings: IsoMeSettings,
 		private cfg: BlockConfig,
-		private ctx: MarkdownPostProcessorContext,
+		private ctx: Pick<MarkdownPostProcessorContext, "sourcePath">,
 	) {
 		super(containerEl);
 	}

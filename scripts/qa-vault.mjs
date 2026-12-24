@@ -60,6 +60,9 @@ save('Google/Timeline.json', { semanticSegments: android, rawSignals: [], userLo
 save('Google/location-history.json', iphone);
 save('Google/Semantic Location History/2023_MARCH.json', takeout);
 save('Google/Records.json', { locations: [{ latitudeE7: 377694000, longitudeE7: -1224332000, timestamp: '2020-01-01T00:00:00Z' }] });
+mkdirSync(join(dir, 'Data'));
+save('Data/settings.json', { colour: 'teal', size: 12 });
+save('Data/walk.gpx', `<gpx version="1.1"><trk><trkseg>${[0, 1, 2, 3].map(i => `<trkpt lat="${37.76 + i / 500}" lon="${-122.43 + i / 500}"><time>2026-05-04T10:0${i}:00Z</time></trkpt>`).join('')}</trkseg></trk></gpx>`);
 const note = (name, ...lines) => save(`${name}.md`, ['```whereday', ...lines, '```', ''].join('\n'));
 note('01 Nine years', 'source: Google/Timeline.json', 'show_stats: true', 'tile_provider: osm', 'height: 460');
 note('02 My city', 'source: Google/Timeline.json', 'center: [37.778, -122.445]', 'zoom: 13', 'auto_fit: false', 'tile_provider: osm', 'height: 520');

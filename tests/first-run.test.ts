@@ -8,7 +8,7 @@ import type { Map } from 'leaflet';
 import { tileRequests } from './host/leaflet';
 import { savedData, setPluginData } from './host/obsidian';
 
-const plugin = () => new WheredayPlugin({} as App, { id: 'iso-me-maps' } as PluginManifest);
+const plugin = () => new WheredayPlugin({ workspace: { onLayoutReady() {} } } as unknown as App, { id: 'iso-me-maps' } as PluginManifest);
 
 test('fresh and empty installs default to local overlays, with no tile factory calls', async () => {
   for (const data of [null, {}]) {
