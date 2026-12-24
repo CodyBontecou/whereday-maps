@@ -81,6 +81,7 @@ Requires Obsidian 1.12 or newer. The plugin was called iso.me Maps until 2026: i
 
 ```bash
 npm install
+npm run lint         # the rules Obsidian runs on each release
 npm test             # synthetic regression tests
 npm run dev          # esbuild watch mode
 npm run build        # type-check and bundle for production

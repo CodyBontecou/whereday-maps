@@ -18,14 +18,6 @@ function fmtDateTime(iso: string | null | undefined): string {
 	return d.toLocaleString();
 }
 
-function fmtDuration(minutes: number | null | undefined): string {
-	if (minutes == null || !Number.isFinite(minutes)) return "—";
-	if (minutes < 60) return `${Math.round(minutes)} min`;
-	const hours = Math.floor(minutes / 60);
-	const rem = Math.round(minutes - hours * 60);
-	return rem === 0 ? `${hours}h` : `${hours}h ${rem}m`;
-}
-
 /** Map visit duration to circle radius: min 6px, max 22px. */
 function durationRadius(minutes: number | null | undefined): number {
 	if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return 8;

@@ -105,11 +105,11 @@ function fakeLayer() {
   const add = (name: string, fn: (event?: unknown) => void) => { handlers.set(name, fn); };
   return { layer: { on: add, once: add } as unknown as TileLayer, fire: (name: string, src?: string) => handlers.get(name)!({ tile: { src } }) };
 }
-const picture = (size: number, fill: number) => new Uint8Array(size).fill(fill).buffer;
+const picture = (seed: number, colours = 200) => Uint8ClampedArray.from({ length: 4000 }, (_, i) => i % 4 === 0 ? (i / 4) % colours : seed);
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-async function problems(url: string, tiles: Record<string, ArrayBuffer>, errors = 0) {
+async function problems(url: string, tiles: Record<string, Uint8ClampedArray>, errors = 0) {
   const { layer, fire } = fakeLayer(), seen: string[] = []; let reads = 0;
-  watchTiles(layer, url, message => seen.push(message), async src => { reads++; return tiles[src]; });
+  watchTiles(layer, url, message => seen.push(message), tile => { reads++; return tiles[tile.src]; });
   for (const src of Object.keys(tiles)) fire('tileload', src);
   for (let i = 0; i < errors; i++) fire('tileerror');
   fire('load'); await settle();
@@ -117,14 +117,14 @@ async function problems(url: string, tiles: Record<string, ArrayBuffer>, errors 
 }
 
 test('a refused OpenStreetMap basemap is reported; real, blank and other maps are not', async () => {
-  assert.deepEqual((await problems(OSM, { a: picture(6725, 1), b: picture(6725, 1) })).seen, [TILES_REFUSED]);
-  assert.deepEqual((await problems(OSM, { a: picture(6725, 1), b: picture(6725, 2) })).seen, []);
-  assert.deepEqual((await problems(OSM, { a: picture(103, 1), b: picture(103, 1) })).seen, []);
-  assert.deepEqual(await problems('https://example.invalid/{z}', { a: picture(6725, 1), b: picture(6725, 1) }), { seen: [], reads: 0 });
-  assert.equal(samePicture(picture(2000, 1), picture(2001, 1)), false);
+  assert.deepEqual((await problems(OSM, { a: picture(1), b: picture(1) })).seen, [TILES_REFUSED]);
+  assert.deepEqual((await problems(OSM, { a: picture(1), b: picture(2) })).seen, []);
+  assert.deepEqual((await problems(OSM, { a: picture(1, 3), b: picture(1, 3) })).seen, []);
+  assert.deepEqual(await problems('https://example.invalid/{z}', { a: picture(1), b: picture(1) }), { seen: [], reads: 0 });
+  assert.equal(samePicture(picture(1), picture(1).slice(4)), false);
 });
 
 test('tiles that all fail are reported; a few gaps are not', async () => {
   assert.deepEqual((await problems(OSM, {}, 4)).seen, [TILES_UNREACHABLE]);
-  assert.deepEqual((await problems('https://example.invalid/{z}', { a: picture(9, 1) }, 3)).seen, []);
+  assert.deepEqual((await problems('https://example.invalid/{z}', { a: picture(1) }, 3)).seen, []);
 });

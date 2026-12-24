@@ -3,7 +3,7 @@ import type { App } from "obsidian";
 /** Real wiki links must exist in Markdown for Obsidian's backlink index.
  * This is invoked only by the explicitly labeled user-action button. */
 export function appendPlaceLinks(markdown: string, rawTargets: string[]): string {
-	const targets = [...new Set(rawTargets)].filter(target => target && !/[\[\]|#^\r\n]/.test(target) && !target.startsWith("/") && !target.split("/").includes("..")).slice(0, 250);
+	const targets = [...new Set(rawTargets)].filter(target => target && !/[[\]|#^\r\n]/.test(target) && !target.startsWith("/") && !target.split("/").includes("..")).slice(0, 250);
 	const missing = targets.filter(target => !markdown.includes(`[[${target}]]`));
 	if (!missing.length) return markdown;
 	return `${markdown.replace(/\s*$/, "")}\n\n<!-- whereday place backlinks -->\n${missing.map(target => `- [[${target}]]`).join("\n")}\n`;

@@ -1,4 +1,5 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, requireApiVersion, Setting } from "obsidian";
+import type { SettingDefinitionControl, SettingDefinitionGroup } from "obsidian";
 import {
 	DEFAULT_CUSTOM_EXPORT_FOLDER_PATH_TEMPLATE,
 	EXPORT_FOLDER_PATH_TEMPLATE_VARIABLES,
@@ -231,7 +232,8 @@ function tileProviderOptions(): Record<string, string> {
 }
 
 function stringValue(value: unknown): string {
-	return typeof value === "string" ? value : String(value ?? "");
+	if (typeof value === "string") return value;
+	return typeof value === "number" || typeof value === "boolean" ? String(value) : "";
 }
 
 function finiteNumber(value: unknown, fallback: number): number {
@@ -239,169 +241,142 @@ function finiteNumber(value: unknown, fallback: number): number {
 	return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+type SettingsItem = SettingDefinitionControl<IsoMeSettingKey>;
+type SettingsGroup = SettingDefinitionGroup<IsoMeSettingKey> & { items: SettingsItem[] };
+
 export class IsoMeSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: IsoMeMapsPlugin) {
 		super(app, plugin);
 	}
 
+	/** The one list of settings. Obsidian 1.13+ draws and searches it; display() draws it on older versions. */
+	getSettingDefinitions(): SettingsGroup[] {
+		const custom = () => this.plugin.settings.tileProvider === "custom";
+		return [
+			{
+				type: "group",
+				items: [
+					{
+						name: "Tile provider",
+						desc: this.tileProviderDescription(),
+						control: { type: "dropdown", key: "tileProvider", options: tileProviderOptions() },
+					},
+					{
+						name: "Tile layer URL",
+						desc: "Leaflet tile URL template (e.g. https://.../{z}/{x}/{y}.png).",
+						visible: custom,
+						control: { type: "text", key: "tileUrl", placeholder: DEFAULT_SETTINGS.tileUrl },
+					},
+					{
+						name: "Tile attribution",
+						desc: "HTML attribution string shown in the bottom-right of the map.",
+						visible: custom,
+						control: { type: "text", key: "tileAttribution" },
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: "Exports",
+				items: [
+					{
+						name: "Exports folder",
+						desc: "Vault-relative root folder holding your Whereday exports (e.g. `exports`). Bare `source:` filenames in code blocks are looked up here, and date keywords like `today` / `yesterday` search this folder plus the nested structure below.",
+						control: { type: "text", key: "exportsFolder", placeholder: "exports" },
+					},
+					{
+						name: "Export folder structure",
+						desc: "Opt in to nested export folders. Flat keeps existing behavior. Nested choices also keep flat files under the exports folder loadable for gradual migrations.",
+						control: { type: "dropdown", key: "exportFolderGranularity", options: EXPORT_FOLDER_GRANULARITY_OPTIONS },
+					},
+					{
+						name: "Custom folder path template",
+						desc: `Used when Export folder structure is Custom. Use / for folders. Variables: ${EXPORT_FOLDER_PATH_TEMPLATE_VARIABLES.map((v) => `{${v}}`).join(", ")}. Whereday's DATED preset uses {year}/{year}-{month}.`,
+						control: { type: "text", key: "exportFolderCustomPathTemplate", placeholder: DEFAULT_CUSTOM_EXPORT_FOLDER_PATH_TEMPLATE },
+					},
+					{
+						name: "Export filename/path pattern",
+						desc: "Glob template used to find an export by date. Supports Whereday filename tokens like `{date}`, `{year}`, `{month}`, `{day}`, `{type}`, and `{format}`; `{type}`, `{format}`, time, and unknown tokens become wildcards. You can include folders here (e.g. `{year}/{year}-{month}/Daily Track - {date}`) or use the folder structure setting above. Default `*{date}*` matches any export filename containing the date.",
+						control: { type: "text", key: "exportFilenamePattern", placeholder: DEFAULT_SETTINGS.exportFilenamePattern },
+					},
+					{
+						name: "Export date format",
+						desc: "How dates are spelled in your export filenames. Tokens: `YYYY`, `MM`, `DD`. Default `YYYY-MM-DD` matches Whereday's built-in export naming.",
+						control: { type: "text", key: "exportDateFormat", placeholder: DEFAULT_SETTINGS.exportDateFormat },
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: "Map defaults",
+				items: [
+					{
+						name: "Default map height",
+						desc: "Pixel height for maps that don't specify `height:` in the block.",
+						control: { type: "number", key: "defaultHeight", min: 1, step: 1 },
+					},
+					{ name: "Default zoom", control: { type: "number", key: "defaultZoom", step: 1 } },
+					{ name: "Route color", control: { type: "text", key: "routeColor" } },
+					{ name: "Visit marker color", control: { type: "text", key: "markerColor" } },
+					{
+						name: "GPS glitch (outlier) color",
+						desc: "Color for points Whereday has flagged as outliers when shown.",
+						control: { type: "text", key: "outlierColor" },
+					},
+					{ name: "Show visit markers by default", control: { type: "toggle", key: "showVisitsByDefault" } },
+					{ name: "Show routes by default", control: { type: "toggle", key: "showRoutesByDefault" } },
+					{
+						name: "Show GPS glitches (outliers) by default",
+						desc: "Render points Whereday has flagged as outliers as small scatter dots. Outliers are always excluded from route polylines, route distance, and average speed.",
+						control: { type: "toggle", key: "showOutliersByDefault" },
+					},
+				],
+			},
+		];
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		await this.applySettingValue(key as IsoMeSettingKey, value);
+		// The provider decides its own note and whether the custom URL fields show.
+		if (key === "tileProvider") this.redraw();
+	}
+
+	private redraw(): void {
+		if (requireApiVersion("1.13.0")) this.update();
+		else this.display();
+	}
+
+	/** Obsidian before 1.13 only. */
 	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-
-		new Setting(containerEl)
-			.setName("Tile provider")
-			.setDesc(this.tileProviderDescription())
-			.addDropdown((dropdown) => {
-				dropdown
-					.addOptions(tileProviderOptions())
-					.setValue(this.plugin.settings.tileProvider)
-					.onChange(async (value) => {
-						await this.applySettingValue("tileProvider", value);
-						this.display();
-					});
-			});
-
-		if (this.plugin.settings.tileProvider === "custom") {
-			this.addTextSetting(
-				"tileUrl",
-				"Tile layer URL",
-				"Leaflet tile URL template (e.g. https://.../{z}/{x}/{y}.png).",
-				DEFAULT_SETTINGS.tileUrl,
-			);
-			this.addTextSetting(
-				"tileAttribution",
-				"Tile attribution",
-				"HTML attribution string shown in the bottom-right of the map.",
-			);
+		this.containerEl.empty();
+		for (const group of this.getSettingDefinitions()) {
+			if (group.heading) new Setting(this.containerEl).setName(group.heading).setHeading().setClass("iso-me-section-header");
+			for (const item of group.items) {
+				if (typeof item.visible === "function" && !item.visible()) continue;
+				this.drawSetting(item);
+			}
 		}
-
-		this.addSectionHeading("Exports");
-		this.addTextSetting(
-			"exportsFolder",
-			"Exports folder",
-			"Vault-relative root folder holding your Whereday exports (e.g. `exports`). Bare `source:` filenames in code blocks are looked up here, and date keywords like `today` / `yesterday` search this folder plus the nested structure below.",
-			"exports",
-		);
-		this.addDropdownSetting(
-			"exportFolderGranularity",
-			"Export folder structure",
-			"Opt in to nested export folders. Flat keeps existing behavior. Nested choices also keep flat files under the exports folder loadable for gradual migrations.",
-			EXPORT_FOLDER_GRANULARITY_OPTIONS,
-		);
-		this.addTextSetting(
-			"exportFolderCustomPathTemplate",
-			"Custom folder path template",
-			`Used when Export folder structure is Custom. Use / for folders. Variables: ${EXPORT_FOLDER_PATH_TEMPLATE_VARIABLES.map((v) => `{${v}}`).join(", ")}. Whereday's DATED preset uses {year}/{year}-{month}.`,
-			DEFAULT_CUSTOM_EXPORT_FOLDER_PATH_TEMPLATE,
-		);
-		this.addTextSetting(
-			"exportFilenamePattern",
-			"Export filename/path pattern",
-			"Glob template used to find an export by date. Supports Whereday filename tokens like `{date}`, `{year}`, `{month}`, `{day}`, `{type}`, and `{format}`; `{type}`, `{format}`, time, and unknown tokens become wildcards. You can include folders here (e.g. `{year}/{year}-{month}/Daily Track - {date}`) or use the folder structure setting above. Default `*{date}*` matches any export filename containing the date.",
-			DEFAULT_SETTINGS.exportFilenamePattern,
-		);
-		this.addTextSetting(
-			"exportDateFormat",
-			"Export date format",
-			"How dates are spelled in your export filenames. Tokens: `YYYY`, `MM`, `DD`. Default `YYYY-MM-DD` matches Whereday's built-in export naming.",
-			DEFAULT_SETTINGS.exportDateFormat,
-		);
-
-		this.addSectionHeading("Map defaults");
-		this.addNumberSetting(
-			"defaultHeight",
-			"Default map height",
-			"Pixel height for maps that don't specify `height:` in the block.",
-			1,
-			1,
-		);
-		this.addNumberSetting("defaultZoom", "Default zoom", undefined, undefined, 1);
-		this.addTextSetting("routeColor", "Route color");
-		this.addTextSetting("markerColor", "Visit marker color");
-		this.addTextSetting(
-			"outlierColor",
-			"GPS glitch (outlier) color",
-			"Color for points Whereday has flagged as outliers when shown.",
-		);
-		this.addToggleSetting("showVisitsByDefault", "Show visit markers by default");
-		this.addToggleSetting("showRoutesByDefault", "Show routes by default");
-		this.addToggleSetting(
-			"showOutliersByDefault",
-			"Show GPS glitches (outliers) by default",
-			"Render points Whereday has flagged as outliers as small scatter dots. Outliers are always excluded from route polylines, route distance, and average speed.",
-		);
 	}
 
-	private addSectionHeading(name: string): void {
-		new Setting(this.containerEl)
-			.setName(name)
-			.setHeading()
-			.setClass("iso-me-section-header");
-	}
-
-	private addTextSetting(
-		key: IsoMeSettingKey,
-		name: string,
-		desc?: string,
-		placeholder?: string,
-	): void {
+	private drawSetting({ name, desc, control }: SettingsItem): void {
 		const setting = new Setting(this.containerEl).setName(name);
 		if (desc) setting.setDesc(desc);
-		setting.addText((text) => {
-			if (placeholder) text.setPlaceholder(placeholder);
-			text.setValue(stringValue(this.plugin.settings[key]));
-			text.onChange(async (value) => {
-				await this.applySettingValue(key, value);
+		const value: unknown = this.plugin.settings[control.key];
+		const save = (next: unknown) => this.setControlValue(control.key, next);
+		if (control.type === "dropdown") {
+			setting.addDropdown(dropdown => dropdown.addOptions(control.options).setValue(stringValue(value)).onChange(save));
+		} else if (control.type === "toggle") {
+			setting.addToggle(toggle => toggle.setValue(value === true).onChange(save));
+		} else {
+			setting.addText(text => {
+				if (control.type === "number") {
+					text.inputEl.type = "number";
+					if (control.min !== undefined) text.inputEl.min = String(control.min);
+					if (control.step !== undefined) text.inputEl.step = String(control.step);
+				} else if (control.type === "text" && control.placeholder) text.setPlaceholder(control.placeholder);
+				text.setValue(stringValue(value)).onChange(save);
 			});
-		});
-	}
-
-	private addNumberSetting(
-		key: "defaultHeight" | "defaultZoom",
-		name: string,
-		desc?: string,
-		min?: number,
-		step?: number,
-	): void {
-		const setting = new Setting(this.containerEl).setName(name);
-		if (desc) setting.setDesc(desc);
-		setting.addText((text) => {
-			text.inputEl.type = "number";
-			if (min !== undefined) text.inputEl.min = String(min);
-			if (step !== undefined) text.inputEl.step = String(step);
-			text.setValue(String(this.plugin.settings[key]));
-			text.onChange(async (value) => {
-				await this.applySettingValue(key, Number(value));
-			});
-		});
-	}
-
-	private addDropdownSetting(
-		key: "exportFolderGranularity",
-		name: string,
-		desc: string | undefined,
-		options: Record<string, string>,
-	): void {
-		const setting = new Setting(this.containerEl).setName(name);
-		if (desc) setting.setDesc(desc);
-		setting.addDropdown((dropdown) => {
-			dropdown
-				.addOptions(options)
-				.setValue(stringValue(this.plugin.settings[key]))
-				.onChange(async (value) => {
-					await this.applySettingValue(key, value);
-				});
-		});
-	}
-
-	private addToggleSetting(key: IsoMeSettingKey, name: string, desc?: string): void {
-		const setting = new Setting(this.containerEl).setName(name);
-		if (desc) setting.setDesc(desc);
-		setting.addToggle((toggle) => {
-			toggle.setValue(this.plugin.settings[key] === true).onChange(async (value) => {
-				await this.applySettingValue(key, value);
-			});
-		});
+		}
 	}
 
 	private async applySettingValue(key: IsoMeSettingKey, value: unknown): Promise<void> {

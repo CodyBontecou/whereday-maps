@@ -1,5 +1,5 @@
 import { BlockConfig, ExportShape, Visit } from "../types";
-import { localDay, sortedVisits } from "../atlas";
+import { sortedVisits } from "../atlas";
 import { JournalRepository } from "../journal-repository";
 import { dayVisits, dialStays, durationLabel, reviewReasons, visitKey, nearbyVisits, reviewedPlace, defaultQuery, recallVisits, tripChapters, RecallQuery, placeInk, dayStayMinutes, dayArrival } from "../journal";
 
@@ -8,11 +8,11 @@ function button(parent: HTMLElement, text: string, fn: () => void): HTMLButtonEl
 	const b = parent.createEl("button", { text }); b.type = "button"; b.addEventListener("click",fn); return b;
 }
 function input(parent: HTMLElement, label: string, value = "", type = "text"): HTMLInputElement {
-	const wrapper = parent.createEl("label", { cls: "wd-field" }); wrapper.createEl("span",{text:label});
+	const wrapper = parent.createEl("label", { cls: type === "checkbox" ? "wd-field wd-field-check" : "wd-field" }); wrapper.createSpan({text:label});
 	const field = wrapper.createEl("input"); field.type = type; field.value = value; field.setAttribute("aria-label",label); return field;
 }
 function select(parent: HTMLElement, label: string, options: [string,string][], value: string): HTMLSelectElement {
-	const wrapper = parent.createEl("label",{cls:"wd-field"}); wrapper.createEl("span",{text:label});
+	const wrapper = parent.createEl("label",{cls:"wd-field"}); wrapper.createSpan({text:label});
 	const field = wrapper.createEl("select"); field.setAttribute("aria-label",label);
 	for (const [key,text] of options) { const option = field.createEl("option",{text}); option.value = key; }
 	field.value = value; return field;
@@ -40,13 +40,13 @@ function visitRows(parent: HTMLElement, visits: Visit[], actions: Actions, store
 			const row = list.createEl("li",{cls:`wd-stop wd-ink-${placeInk(v,store.snapshot.places)}`});
 			const p = reviewedPlace(v,store.snapshot);
 			button(row,`${day ? time(dayArrival(v,day)) : new Date(v.arrivedAt).toLocaleDateString() + " · " + time(v.arrivedAt)} · ${p?.title ?? visitTitle(v)}`,() => actions.focus(v));
-			row.createEl("span",{text: day ? `${durationLabel(dayStayMinutes(v,day,snapshot))} in this day` : durationLabel(v.durationMinutes),cls:"wd-mono"});
+			row.createSpan({text: day ? `${durationLabel(dayStayMinutes(v,day,snapshot))} in this day` : durationLabel(v.durationMinutes),cls:"wd-mono"});
 			row.createEl("small",{text:`${v.source ?? "Source unavailable"} · ${v.confirmationStatus ?? "Status unavailable"}${!v.departedAt ? " · open at export" : ""}`,cls:"wd-muted"});
 			if (p) button(row,"Open passport",() => { void actions.open(`${p.path}.md`); });
 		}
 		if (!visits.length) list.createEl("li",{text:"No stops match these filters."});
 		if (page) button(nav,"Previous stops",() => { page--; update(); });
-		nav.createEl("span",{text:visits.length ? `${page*20+1}–${Math.min((page+1)*20,visits.length)} of ${visits.length}` : "0 stops",cls:"wd-mono"});
+		nav.createSpan({text:visits.length ? `${page*20+1}–${Math.min((page+1)*20,visits.length)} of ${visits.length}` : "0 stops",cls:"wd-mono"});
 		if ((page+1)*20 < visits.length) button(nav,"More stops",() => { page++; update(); });
 	}; update();
 }
@@ -84,7 +84,7 @@ export function renderJournal(parent: HTMLElement, data: ExportShape, cfg: Block
 				const ring = dial.createDiv({cls:`wd-dial-arc wd-ink-${arc.color}`}); ring.style.inset = `${8+Math.min(arc.lane,5)*7}%`;
 				ring.style.background = `conic-gradient(transparent 0% ${arc.start*100}%, var(--wd-place-ink) ${arc.start*100}% ${Math.max(arc.start*100+0.15,arc.end*100)}%, transparent ${Math.max(arc.start*100+0.15,arc.end*100)}% 100%)`;
 			}
-			const center = dial.createDiv({cls:"wd-dial-center"}); center.createEl("span",{text:selected.slice(5),cls:"wd-mono"}); center.createEl("strong",{text:"Your day"});
+			const center = dial.createDiv({cls:"wd-dial-center"}); center.createSpan({text:selected.slice(5),cls:"wd-mono"}); center.createEl("strong",{text:"Your day"});
 			body.createEl("p",{text:"24-hour dial · midnight at top. Overlapping stays use inner rings (crowded lanes share the innermost ring). The list below contains every visible stay. Blank arcs mean no exported stay evidence.",cls:"wd-muted"});
 			visitRows(body,visible,actions,store,selected,data.exportDate);
 			body.createEl("p",{text:"Overnight stays are clipped to this day. Open visits stop at the export snapshot. Missing data is not a confirmed absence.",cls:"wd-muted"});

@@ -48,9 +48,9 @@ export function playbackPoints(points: LocationPoint[]): LocationPoint[] {
 		.slice().sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 }
 export function placeTarget(name: string, folder = "Places"): string | null {
-	const title = name.replace(/[\\/:#^|\[\]\r\n<>?*"]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, "");
+	const title = name.replace(/[\\/:#^|[\]\r\n<>?*"]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, "");
 	if (!title) return null;
-	const root = folder.replace(/\\/g, "/").split("/").filter(part => part && part !== "." && part !== "..").map(part => part.replace(/[:#^|\[\]\r\n<>?*"]/g, " ").trim()).filter(Boolean).join("/");
+	const root = folder.replace(/\\/g, "/").split("/").filter(part => part && part !== "." && part !== "..").map(part => part.replace(/[:#^|[\]\r\n<>?*"]/g, " ").trim()).filter(Boolean).join("/");
 	return root ? `${root}/${title}` : title;
 }
 export function distanceMeters(a: [number, number], b: [number, number]): number {
@@ -89,7 +89,7 @@ export function tripSummary(data: ExportShape, home?: [number, number], radius =
 		const name = v.locationName?.trim();
 		places.add(name ? name.toLocaleLowerCase() : `${v.latitude.toFixed(5)},${v.longitude.toFixed(5)}`);
 		if (name) { const key = name.toLocaleLowerCase(); const p = names.get(key) ?? { name, count: 0 }; p.count++; names.set(key, p); }
-		if (validHome && distanceMeters(home!, [v.latitude, v.longitude]) > radius) away.add(day);
+		if (validHome && distanceMeters(home, [v.latitude, v.longitude]) > radius) away.add(day);
 	}
 	let trackMeters = 0;
 	for (let i = 0; i < points.length; i++) {

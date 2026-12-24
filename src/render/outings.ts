@@ -57,8 +57,8 @@ export function renderOutingSummaries(parent: HTMLElement, outings: Outing[], fo
 	for (const outing of outings) {
 		const card = parent.createEl("details", { cls: "iso-me-outing-card" });
 		const summary = card.createEl("summary");
-		summary.createEl("span", { text: outing.title, cls: "iso-me-outing-title" });
-		summary.createEl("span", { text: outingMetrics(outing), cls: "iso-me-outing-metrics" });
+		summary.createSpan({ text: outing.title, cls: "iso-me-outing-title" });
+		summary.createSpan({ text: outingMetrics(outing), cls: "iso-me-outing-metrics" });
 		const labels = [outing.isActive ? "Active at export" : "Completed", outing.isInferred ? "Inferred" : "Recorded"];
 		card.createEl("p", { text: labels.join(" · ") });
 		card.createEl("p", { text: `${new Date(outing.startedAt).toLocaleString()} → ${new Date(outing.effectiveEndAt).toLocaleString()}${outing.isActive ? " (snapshot)" : ""}` });

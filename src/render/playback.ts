@@ -2,7 +2,7 @@ import { LocationPoint } from "../types";
 import { playbackPoints } from "../atlas";
 
 type Scheduler = (callback: () => void, delay: number) => () => void;
-const timeout: Scheduler = (callback, delay) => { const id = setTimeout(callback, delay); return () => clearTimeout(id); };
+const timeout: Scheduler = (callback, delay) => { const id = window.setTimeout(callback, delay); return () => window.clearTimeout(id); };
 
 export function buildPlayback(parent: HTMLElement, raw: LocationPoint[], onPoint: (point: LocationPoint) => void, schedule: Scheduler = timeout): () => void {
 	const points = playbackPoints(raw);

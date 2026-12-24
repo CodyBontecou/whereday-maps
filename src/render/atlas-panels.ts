@@ -24,7 +24,7 @@ function visitList(parent: HTMLElement, title: string, visits: Visit[], cfg: Blo
 		focus.type = "button";
 		focus.setAttribute("aria-label", `Show visit on map: ${name}`);
 		focus.addEventListener("click", () => actions.focus(visit));
-		if (visit.durationMinutes != null) row.createEl("span", { text: durationLabel(visit.durationMinutes), cls: "whereday-caption" });
+		if (visit.durationMinutes != null) row.createSpan({ text: durationLabel(visit.durationMinutes), cls: "whereday-caption" });
 		if (cfg.place_links && visit.locationName) placeLink(row, visit.locationName, cfg, actions);
 	}
 }
@@ -43,9 +43,9 @@ export function renderAtlasPanels(parent: HTMLElement, data: ExportShape, archiv
 		if (summary.topPlaces.length) {
 			const list = section.createEl("ul");
 			for (const place of summary.topPlaces) {
-				const row = list.createEl("li"); row.createEl("span", { text: `${place.count} ${place.count === 1 ? "stop" : "stops"} · ` });
+				const row = list.createEl("li"); row.createSpan({ text: `${place.count} ${place.count === 1 ? "stop" : "stops"} · ` });
 				if (cfg.place_links) placeLink(row, place.name, cfg, actions);
-				else row.createEl("span", { text: place.name });
+				else row.createSpan({ text: place.name });
 			}
 		}
 	}
