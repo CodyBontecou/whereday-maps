@@ -37,6 +37,6 @@ export const tileRequests: { url: string; options: unknown; map?: unknown }[] = 
 export function tileLayer(url: string, options: unknown) {
   const request = { url, options, map: undefined as unknown };
   tileRequests.push(request);
-  const layer = { addTo(map: unknown) { request.map = map; return layer; } };
+  const layer = { on() { return layer; }, once() { return layer; }, addTo(map: unknown) { request.map = map; return layer; } };
   return layer;
 }

@@ -49,19 +49,35 @@ function liveBlock(data: ExportShape, options: Record<string, string | number | 
 export class JournalRepository {
 	private state = initial();
 	private loaded = false;
+	private adopted = new Map<string, string>();
 	private queue: Promise<unknown> = Promise.resolve();
 	private listeners = new Set<() => void>();
 	constructor(private app: App) {}
 	get snapshot(): JournalState { return this.state; }
 	private get statePath(): string { return `${this.app.vault.configDir ?? ".obsidian"}/plugins/iso-me-maps/journal-state.json`; }
-	async load(): Promise<void> {
-		if (this.loaded) return;
-		if (await this.app.vault.adapter.exists(this.statePath)) this.state = parseState(await this.app.vault.adapter.read(this.statePath));
+	/** Refresh for display. Once loaded, an unreadable file (say, half synced) keeps the last good state on screen. */
+	load(): Promise<void> {
+		const next = this.queue.then(async () => {
+			try { await this.reload(); } catch (error) { if (!this.loaded) throw error; }
+		});
+		this.queue = next.catch(() => {}); return next;
+	}
+	/** Another device may have synced a newer file, so saved state is never assumed current.
+	 * A missing file keeps what is in memory; an unreadable one throws, so it is never overwritten. */
+	private async reload(): Promise<void> {
+		if (await this.app.vault.adapter.exists(this.statePath)) {
+			this.state = parseState(await this.app.vault.adapter.read(this.statePath));
+			this.applyAdopted();
+		}
 		this.loaded = true;
 	}
 	/** Whereday began exporting visit IDs later: move assignments and reviews saved without one to it. */
 	adoptVisitIds(visits: Visit[]): void {
-		const ids = new Map(visits.filter(v => v.id).map(v => [legacyVisitKey(v), visitKey(v)]));
+		for (const v of visits) if (v.id) this.adopted.set(legacyVisitKey(v), visitKey(v));
+		this.applyAdopted();
+	}
+	private applyAdopted(): void {
+		const ids = this.adopted;
 		for (const p of this.state.places) p.visitKeys = [...new Set(p.visitKeys.map(k => ids.get(k) ?? k))];
 		for (const [key, review] of Object.entries(this.state.reviews)) {
 			const id = ids.get(key);
@@ -71,7 +87,7 @@ export class JournalRepository {
 	subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
 	private action<T>(work: () => Promise<T>): Promise<T> {
 		const next = this.queue.then(async () => {
-			await this.load(); const before = JSON.stringify(this.state);
+			await this.reload(); const before = JSON.stringify(this.state);
 			try { return await work(); } catch (error) { this.state = parseState(before); throw error; }
 		});
 		this.queue = next.catch(() => {}); return next;

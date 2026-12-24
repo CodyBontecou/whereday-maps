@@ -1,4 +1,5 @@
 import './hardening.test';
+import './resilience.test';
 import './visualizations.test';
 import './journal.test';
 import './geojson.test';

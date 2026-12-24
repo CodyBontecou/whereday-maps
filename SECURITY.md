@@ -1,6 +1,6 @@
 ---
 plugin-id: iso-me-maps
-version: 0.8.1
+version: 0.8.2
 last-updated: 2026-12-24
 ---
 
@@ -8,7 +8,7 @@ last-updated: 2026-12-24
 
 ## Network Activity
 
-Whereday Maps (formerly iso.me Maps) does not upload vault content or location exports. The plugin's network activity is browser image loading for the selected map tile provider.
+Whereday Maps (formerly iso.me Maps) does not upload vault content or location exports. The plugin's network activity is loading map tiles from the selected tile provider. With OpenStreetMap, it also reads two of the tiles already on screen again, normally from the browser cache, to tell a real map from OpenStreetMap's “Access blocked” picture.
 
 New installs default to **None (local overlays only)**. Existing saved provider choices/URLs are preserved; there is no automatic online-provider replacement. With Tile provider set to **None (local overlays only)** or `tile_provider: none`, the plugin does not create a tile layer or request map tiles for that map. Existing saved URLs and a block's `tile_url` cannot override None; an explicit online `tile_provider` can. Selecting None does not erase previously saved tile URLs/credentials and does not affect already-rendered maps until they are reloaded. This is not a network-disable switch for Obsidian, other plugins, sync services, or links the user opens.
 

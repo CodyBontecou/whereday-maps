@@ -124,6 +124,9 @@ export class MapRenderChild extends MarkdownRenderChild {
 		try {
 			this.referenceDate = anchorDate(this.ctx.sourcePath ?? "", this.cfg.date);
 			data = await loadExports(this.app, this.sources(), this.settings);
+			// A file this view already read may be half synced: keep the last good view instead of quietly losing its data.
+			const lost = data.receipt?.skipped?.find(s => previous?.sourcePaths?.includes(s.path));
+			if (lost) throw new DataLoadError(`${lost.path}: ${lost.reason}`, lost.path);
 			data = rangeData(data,this.cfg.from,this.cfg.until);
 			if (!this.cfg.view && (this.cfg.journal || this.cfg.show_review || this.cfg.show_passports || this.cfg.show_chapters || this.cfg.show_recall)) {
 				this.journalStore = journalRepository(this.app);
@@ -154,7 +157,13 @@ export class MapRenderChild extends MarkdownRenderChild {
 		if (this.cfg.appearance === "native") this.containerEl.removeClass("wd-appearance");
 		if (this.cfg.title && !this.cfg.view) this.containerEl.createEl("h4", { text: this.cfg.title, cls: "iso-me-title" });
 		if (!this.selectedDay) this.selectedDay = localDay(this.referenceDate);
-		this.watcher?.track(data.sourcePaths ?? []);
+		const skipped = data.receipt?.skipped ?? [];
+		this.watcher?.track([...(data.sourcePaths ?? []), ...skipped.map(s => s.path)]);
+		if (skipped.length) {
+			const details = this.containerEl.createEl("details", { cls: "iso-me-skipped" });
+			details.createEl("summary", { text: `Skipped ${skipped.length} ${skipped.length === 1 ? "file that isn't a readable export" : "files that aren't readable exports"}` });
+			for (const s of skipped) details.createEl("p", { text: `${s.path} · ${s.reason}` });
+		}
 		if (this.cfg.view ? this.cfg.show_receipt === true : (this.cfg.show_receipt ?? this.cfg.journal)) {
 			this.receiptPanel = this.containerEl.createDiv({ cls: "wd-receipt" });
 			renderReceipt(this.receiptPanel, data, () => { void this.render(++this.renderVersion); }, previous);
@@ -222,7 +231,13 @@ export class MapRenderChild extends MarkdownRenderChild {
 			tile_url: this.cfg.tile_url,
 			tile_attribution: this.cfg.tile_attribution,
 		});
-		if (!addBasemap(map, tileLayer)) {
+		const showProblem = (message: string) => {
+			if (this.map !== map) return;
+			const notice = this.containerEl.createDiv({ cls: "iso-me-basemap-notice", text: message });
+			notice.setAttribute("role", "status");
+			mapEl.before(notice);
+		};
+		if (!addBasemap(map, tileLayer, showProblem)) {
 			mapEl.addClass("iso-me-map-offline");
 			const notice = this.containerEl.createDiv({
 				cls: "iso-me-basemap-notice",
