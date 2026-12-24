@@ -1,4 +1,5 @@
 import * as L from "leaflet";
+import { safeAttribution } from "./attribution";
 import type { TileLayerConfig } from "../settings";
 
 /** The only tile-layer creation boundary. Disabled maps never invoke Leaflet's
@@ -6,7 +7,7 @@ import type { TileLayerConfig } from "../settings";
 export function addBasemap(map: L.Map, config: TileLayerConfig): L.TileLayer | null {
 	if (!config.enabled) return null;
 	return L.tileLayer(config.url, {
-		attribution: config.attribution,
+		attribution: safeAttribution(config.attribution),
 		maxZoom: 19,
 	}).addTo(map);
 }

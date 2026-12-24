@@ -1,6 +1,6 @@
 import type { App } from "obsidian";
 import { normalizePath } from "obsidian";
-import { JournalState, emptyJournalState, PlacePassport, visitKey, markdownText, wikiLink, visitLine, fieldNotes, RecallQuery, recallVisits, tripChapters } from "./journal";
+import { JournalState, emptyJournalState, PlacePassport, visitKey, legacyVisitKey, markdownText, wikiLink, visitLine, fieldNotes, RecallQuery, recallVisits, tripChapters } from "./journal";
 import { localDay, placeTarget } from "./atlas";
 import { ExportShape, Visit, BlockConfig } from "./types";
 
@@ -58,6 +58,15 @@ export class JournalRepository {
 		if (this.loaded) return;
 		if (await this.app.vault.adapter.exists(this.statePath)) this.state = parseState(await this.app.vault.adapter.read(this.statePath));
 		this.loaded = true;
+	}
+	/** Whereday began exporting visit IDs later: move assignments and reviews saved without one to it. */
+	adoptVisitIds(visits: Visit[]): void {
+		const ids = new Map(visits.filter(v => v.id).map(v => [legacyVisitKey(v), visitKey(v)]));
+		for (const p of this.state.places) p.visitKeys = [...new Set(p.visitKeys.map(k => ids.get(k) ?? k))];
+		for (const [key, review] of Object.entries(this.state.reviews)) {
+			const id = ids.get(key);
+			if (id) { this.state.reviews[id] ??= review; delete this.state.reviews[key]; }
+		}
 	}
 	subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
 	private action<T>(work: () => Promise<T>): Promise<T> {

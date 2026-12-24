@@ -8,7 +8,10 @@ export const emptyJournalState = (): JournalState => ({ version: 1, places: [], 
 
 /** Export IDs win. Legacy identity uses arrival plus original position, not a mutable name. */
 export function visitKey(v: Visit): string {
-	return v.id ? `id:${v.id}` : `legacy:${v.arrivedAt}:${v.originalLatitude ?? v.latitude}:${v.originalLongitude ?? v.longitude}`;
+	return v.id ? `id:${v.id}` : legacyVisitKey(v);
+}
+export function legacyVisitKey(v: Visit): string {
+	return `legacy:${v.arrivedAt}:${v.originalLatitude ?? v.latitude}:${v.originalLongitude ?? v.longitude}`;
 }
 export function durationLabel(minutes: number | null | undefined): string {
 	if (minutes == null || !Number.isFinite(minutes) || minutes < 0) return "Duration unavailable";

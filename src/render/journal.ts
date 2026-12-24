@@ -63,7 +63,7 @@ export function renderReceipt(parent: HTMLElement, data: ExportShape, refresh: (
 	details.createEl("p",{text:"A recent snapshot does not prove continuous phone delivery or continuous tracking. Dates use this computer's timezone. Only explicitly configured sources are read."});
 	for (const s of data.receipt?.sources ?? []) details.createEl("p",{text:`${s.path} · ${s.visits} visits · ${s.points} samples · ${s.outings} outings${s.duplicateOf ? ` · duplicate snapshot of ${s.duplicateOf}` : ""}`});
 	const r = data.receipt;
-	if (r) details.createEl("p",{text:`Excluded duplicates: ${r.duplicateVisits} visits, ${r.duplicatePoints} points, ${r.duplicateOutings} outings. Resolved visit revisions: ${r.revisedVisits}. Unresolved ID conflicts: ${r.conflictingVisits}. Legacy records without IDs are deduplicated only when all normalized fields match.`});
+	if (r) details.createEl("p",{text:`Excluded duplicates: ${r.duplicateVisits} visits, ${r.duplicatePoints} points, ${r.duplicateOutings} outings. Resolved visit revisions: ${r.revisedVisits}. Unresolved ID conflicts: ${r.conflictingVisits}. Visits without IDs are matched by arrival time and original position.`});
 }
 export function renderJournal(parent: HTMLElement, data: ExportShape, cfg: BlockConfig, selected: string, store: JournalRepository, actions: Actions): void {
 	parent.empty(); parent.addClass("wd-journal");
