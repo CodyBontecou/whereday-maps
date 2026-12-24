@@ -68,5 +68,12 @@ note('04 iPhone export', 'source: Google/location-history.json', 'show_stats: tr
 note('05 Takeout month', 'source: Google/Semantic*/*.json', 'show_stats: true', 'tile_provider: osm');
 note('06 Records', 'source: Google/Records.json');
 note('07 Journal', 'source: Google/Timeline.json', 'journal: true', 'date: 2018-03-10', 'tile_provider: osm');
+note('08 Field notes', 'source: Google/Timeline.json', 'style: field-notes', 'from: 2018-03-08', 'until: 2018-03-13', 'tile_provider: osm', 'height: 460');
+note('09 Strip', 'source: Google/Timeline.json', 'view: stay-strip', 'date: 2018-03-10');
+note('10 Route', 'source: Google/Timeline.json', 'view: route-card', 'date: 2018-03-10', 'tile_provider: osm', 'height: 360');
+note('11 Returns', 'source: Google/Timeline.json', 'view: return-calendar', 'date: 2018-03-10');
+note('12 Rhythm', 'source: Google/Timeline.json', 'view: weekly-rhythm');
+note('13 Field dial', 'source: Google/Timeline.json', 'view: day-dial', 'date: 2018-03-10', 'style: field-notes');
+note('14 Days and times', 'source: Google/Timeline.json', 'from: 2018-03-08', 'until: 2018-03-13', 'interactive: true', 'streets: color', 'tile_provider: osm');
 note('2018-03-10', 'source: Google/Timeline.json', 'view: day-dial');
 console.log(`${dir}: ${days.length} days, ${android.length} segments`);

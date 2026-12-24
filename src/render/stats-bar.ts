@@ -1,4 +1,5 @@
 import { trackSegments } from "../journal";
+import { plural } from "../places";
 import { DetectedFormat, ExportShape, LocationPoint } from "../types";
 
 export interface MapStats {
@@ -25,38 +26,9 @@ const FORMAT_LABELS: Record<DetectedFormat, string> = {
 	"unknown-json": "JSON",
 };
 
-const FORMAT_CLASSES: Record<DetectedFormat, string> = {
-	"iso-me-json": "iso-me-badge-json",
-	"iso-me-csv": "iso-me-badge-csv",
-	"iso-me-markdown": "iso-me-badge-md",
-	owntracks: "iso-me-badge-ot",
-	overland: "iso-me-badge-ol",
-	"google-timeline": "iso-me-badge-json",
-	gpx: "iso-me-badge-gpx",
-	geojson: "iso-me-badge-json",
-	"whereday-outings": "iso-me-badge-json",
-	"unknown-json": "iso-me-badge-json",
-};
-
 export function formatLabel(f: DetectedFormat | undefined): string {
 	if (!f) return "";
 	return FORMAT_LABELS[f] ?? f;
-}
-
-export function formatClass(f: DetectedFormat | undefined): string {
-	if (!f) return "";
-	return FORMAT_CLASSES[f] ?? "";
-}
-
-function fmtDate(d: Date): string {
-	return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
-
-function fmtDuration(ms: number): string {
-	const hours = Math.floor(ms / 36e5);
-	const days = Math.floor(hours / 24);
-	if (days >= 1) return `${days}d ${hours % 24}h`;
-	return `${hours}h`;
 }
 
 function distanceBetween(a: LocationPoint, b: LocationPoint): number {
@@ -146,66 +118,14 @@ export function computeStats(data: ExportShape): MapStats {
 	};
 }
 
-export function renderStatsBar(parent: HTMLElement, stats: MapStats): HTMLElement {
-	const el = parent.createDiv({ cls: "iso-me-stats" });
-
-	// Format badge row
-	const badgesRow = el.createDiv({ cls: "iso-me-stats-badges" });
-	if (stats.detectedFormat) {
-		const badge = badgesRow.createSpan({ cls: `iso-me-format-badge ${formatClass(stats.detectedFormat)}` });
-		badge.textContent = formatLabel(stats.detectedFormat);
-	}
-
-	// Stat pills
-	const pillsRow = el.createDiv({ cls: "iso-me-stats-pills" });
-
-	if (stats.outingCount > 0) {
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: String(stats.outingCount) });
-		pill.createSpan({ cls: "iso-me-stat-label", text: stats.outingCount === 1 ? "outing" : "outings" });
-	}
-
-	if (stats.visitCount > 0) {
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: stats.visitCount.toLocaleString() });
-		pill.createSpan({ cls: "iso-me-stat-label", text: stats.visitCount === 1 ? "visit" : "visits" });
-	}
-
-	if (stats.pointCount > 0) {
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: stats.pointCount.toLocaleString() });
-		pill.createSpan({ cls: "iso-me-stat-label", text: stats.pointCount === 1 ? "point" : "points" });
-	}
-
-	if (stats.totalDistanceKm > 0) {
-		const displayKm = stats.totalDistanceKm < 1
-			? `${Math.round(stats.totalDistanceKm * 1000)} m`
-			: stats.totalDistanceKm < 10
-				? `${stats.totalDistanceKm.toFixed(1)} km`
-				: `${Math.round(stats.totalDistanceKm).toLocaleString()} km`;
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: displayKm });
-		pill.createSpan({ cls: "iso-me-stat-label", text: "distance" });
-	}
-
-	if (stats.averageSpeedKmh > 0) {
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: `${Math.round(stats.averageSpeedKmh)} km/h` });
-		pill.createSpan({ cls: "iso-me-stat-label", text: "avg speed" });
-	}
-
-	if (stats.dateRange) {
-		const durationMs = stats.dateRange.latest.getTime() - stats.dateRange.earliest.getTime();
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: `${fmtDate(stats.dateRange.earliest)} → ${fmtDate(stats.dateRange.latest)}` });
-		pill.createSpan({ cls: "iso-me-stat-label", text: durationMs > 0 ? fmtDuration(durationMs) : "range" });
-	}
-
-	if (stats.topPlace && stats.topPlace.count >= 2) {
-		const pill = pillsRow.createDiv({ cls: "iso-me-stat-pill" });
-		pill.createSpan({ cls: "iso-me-stat-value", text: stats.topPlace.name });
-		pill.createSpan({ cls: "iso-me-stat-label", text: `${stats.topPlace.count.toLocaleString()} visits` });
-	}
-
-	return el;
+/** The extra facts `show_stats` adds under a map, as one quiet line of text. */
+export function statsLine(stats: MapStats): string {
+	return [
+		stats.outingCount ? plural(stats.outingCount, "outing") : "",
+		stats.visitCount ? plural(stats.visitCount, "visit") : "",
+		stats.pointCount ? plural(stats.pointCount, "GPS point") : "",
+		stats.averageSpeedKmh > 0 ? `average speed ${Math.round(stats.averageSpeedKmh)} km/h` : "",
+		stats.topPlace && stats.topPlace.count >= 2 ? `most visits: ${stats.topPlace.name} (${stats.topPlace.count.toLocaleString()})` : "",
+		stats.detectedFormat ? `from ${formatLabel(stats.detectedFormat)}` : "",
+	].filter(Boolean).join(", ");
 }

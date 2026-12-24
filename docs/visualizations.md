@@ -15,8 +15,8 @@ auto_refresh: true
 
 | `view` | Figure | Explore |
 | --- | --- | --- |
-| `stay-strip` | One local day of stays; overlaps occupy separate rows | Hover, focus or click a span |
-| `day-dial` | Circular view of the same stays | Select a stay; change the date |
+| `stay-strip` | One local day of stays as a 24-hour strip, with a list; overlaps occupy separate rows | Point at a span or a row to match them; change the date |
+| `day-dial` | The same day as a 24-hour dial, with the time spent away from the main place | Point at a span or a row; change the date |
 | `route-card` | Recorded GPS geometry and a sample cursor | Play/pause, scrub, fit; change the date |
 | `return-calendar` | Monthly arrival frequency | Choose an exported place name, click a day, change the month |
 | `weekly-rhythm` | Weekday/hour arrival frequency across loaded exports | Click a cell or use arrow keys |
@@ -32,12 +32,13 @@ Optional settings:
 - `date`: starting local date; the first four views have independent date controls.
 - `place`: exact exported name, ignoring case, for calendar/rhythm filtering.
 - `min_stop_minutes`: hide shorter stays in the strip/dial (default 1).
+- `streets: color`: keep the street map's own colors in the route card.
 - `height`: route map height in pixels (120–480, default 200).
 - `tile_provider`: route basemap; `osm` shows OpenStreetMap streets; `none` shows a local grid
   with no tile requests. CARTO endpoints may require an API key; configure an
   authenticated custom tile URL if your provider requires one. Tile
   providers receive tile requests for the visible map area.
-- `appearance: native`: inherit the vault's palette instead of Whereday's paper/ink colors.
+- `style: field-notes`: a paper card with numbered places. `style: default` follows your theme.
 - `show_receipt: true`: optionally show the source receipt and refresh button.
 - `auto_refresh: true`: refresh when a referenced export changes in the vault.
 

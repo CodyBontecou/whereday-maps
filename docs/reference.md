@@ -6,12 +6,14 @@ The app and this plugin used to be called iso.me, so older exports, examples and
 
 ## What it renders
 
-- **Visit markers** — duration-encoded circle markers. Longer stays are larger and more opaque. Popups show place name, address, arrival/departure time, duration, notes, and exported visit source/confirmation status when available.
+- **Places** — one circle per place, larger the longer you stayed there. Visits within 60 m share a place unless their names differ. Popups show name, address, times, duration, notes, and exported visit source/confirmation status when available. Zoomed out, small places under a bigger one are left out until there is room.
 - **Outing summaries and endpoints** — expandable cards from native outing JSON, with recorded duration/distance, notes, snapshot status and endpoint focus. No route lines are manufactured from summaries.
-- **Route polylines** — connected GPS tracks with green start marker, red end marker, and route popup showing path distance and straight-line distance.
+- **Routes** — connected GPS tracks with a popup showing their length. A single track without visits also marks its start (hollow) and end (filled).
 - **GPS glitch / outlier markers** — optional scatter markers for points flagged as outliers by iso.me. Outliers are hidden by default and are always excluded from routes, route distance, and average speed.
-- **Stats bar** — export format badge, visit count, point count, distance, average speed, date range, and top repeated place.
-- **Interactive filters** — optional day selector and time-of-day range slider.
+- **Caption** — the dates on the map, how many places and how far.
+- **Day, month or year buttons** — on any map that covers more than one day.
+- **Stats line** — optional visit and point counts, average speed, most visited place and export format.
+- **Interactive filters** — optional time-of-day sliders, and a day menu for long histories.
 
 By default, maps automatically center and zoom to the visible visits/routes/outliers in the loaded export. If you prefer a fixed initial viewport, add `auto_fit: false` plus your desired `center` and `zoom`.
 
@@ -47,8 +49,12 @@ title: April trip
 | `show_visits` | boolean | No | plugin **Show visit markers by default** (`true`) | Shows visit/stay markers when the export contains visits. |
 | `show_routes` | boolean | No | plugin **Show routes by default** (`true`) | Shows GPS route polylines when the export contains points. Outliers are excluded. |
 | `show_outings` | boolean | No | `true` | Shows native JSON outing cards and available endpoint markers. Does not create route tracks. |
-| `show_stats` | boolean | No | `false` | Shows the stats bar above the map. This is per-block only; there is no settings-tab default for stats. |
-| `interactive` | boolean | No | `false` | Shows day and time-of-day filters above the map. Filters re-render visits, routes, and outliers. |
+| `style` | `default` or `field-notes` | No | plugin **Style** (`default`) | `default` follows your theme and accent color. `field-notes` is a paper card with numbered places and a list of time per place. The older `appearance: native` and `appearance: whereday` mean the same two things. |
+| `streets` | `quiet` or `color` | No | plugin **Street colors** (`quiet`) | `quiet` draws street maps in soft grey, dark in a dark theme. `color` keeps the provider's colors. |
+| `picker` | boolean | No | `true` | The day, month or year buttons under a map that covers more than one day. |
+| `show_caption` | boolean | No | `true` | The line with dates, places and distance. |
+| `show_stats` | boolean | No | `false` | Adds a line with visit and point counts, average speed, most visited place and format. |
+| `interactive` | boolean | No | `false` | Shows time-of-day sliders under the map, plus a day menu when the buttons offer months or years. |
 | `tile_provider` | tile provider ID | No | plugin **Tile provider** | Overrides the basemap preset for this map only. Accepts `carto-voyager`, `carto-positron`, `carto-dark-matter`, `opentopomap`, `esri-world-imagery`, `osm`, `none`, or `custom`. |
 | `tile_url` | Leaflet tile URL | No | selected provider URL | Overrides the basemap URL for this map only. For arbitrary/custom URLs, also provide `tile_attribution`. Alias: `tile_layer_url`. |
 | `tile_attribution` | Text with optional `<a href="https://…">` links | No | selected provider attribution | Overrides attribution for this map only. Required for most custom tile URLs. |
@@ -372,8 +378,10 @@ Tile setting changes apply to newly rendered maps. Already-open notes may need t
 | Default map height | `defaultHeight` | `400` | Used when a block omits `height`. |
 | Default zoom | `defaultZoom` | `11` | Used as fallback zoom and when a block omits `zoom`. |
 | Default center | `defaultCenter` | `[0, 0]` | Used when no visible layer provides bounds. This setting exists in saved plugin data; it is not currently exposed in the settings UI. |
-| Route color | `routeColor` | `#2563eb` | Polyline color for routes. |
-| Visit marker color | `markerColor` | `#2dd4bf` | Circle marker color for visits. |
+| Style | `mapStyle` | `default` | `default` or `field-notes`, for blocks without `style:`. |
+| Street colors | `streets` | `quiet` | `quiet` or `color`, for blocks without `streets:`. |
+| Route color | `routeColor` | empty | Route color. Empty uses the theme's accent color. |
+| Visit marker color | `markerColor` | empty | Marker color. Empty uses the theme's accent color. |
 | GPS glitch color | `outlierColor` | `#f59e0b` | Marker color for outliers when shown. |
 | Show visit markers by default | `showVisitsByDefault` | `true` | Default for `show_visits`. |
 | Show routes by default | `showRoutesByDefault` | `true` | Default for `show_routes`. |
@@ -853,28 +861,31 @@ for three invented visit states.
 - When shown, they render as small markers with a timestamp popup.
 - They never contribute to routes, route distance, or average speed.
 
-### Stats bar
+### Look and colors
 
-The stats bar is hidden by default. Add `show_stats: true` to a map block to display it. It is best-effort and never blocks map rendering. It summarizes the loaded export data:
+- Markers and routes use your theme's accent color. To choose your own, set **Visit marker color** and **Route color** in settings. Colors you had already changed before 0.10 are kept.
+- Quiet streets recolor OpenStreetMap, CartoDB Voyager and CartoDB Positron on your device; nothing else is downloaded. Satellite, topographic, dark and custom maps keep their colors unless a block says `streets: quiet`.
+- To get colored streets back everywhere, set **Settings → Whereday Maps → Street colors** to **Original colors**.
+- `style: field-notes` has its own paper and ink colors, for light and dark themes. It numbers the 20 places with the most time; the rest are dots. The journal uses this style unless the block says `style: default`.
 
-- Detected format
-- Visit count
-- Point count
-- Total clean-point route distance
-- Average speed from clean points with speed data
-- Date range
-- Top repeated place when a place appears at least twice
+### Days, months and years
 
-When `interactive: true`, filters update map layers but the stats bar remains a summary of the loaded export.
+- Up to 45 days, there is a button per day. Its bar runs from midnight to midnight: color is time away from the main place, grey is time at it, and gaps are times without a record. The main place is the one with the most time on that map.
+- Choosing a day draws its route and places in color and leaves the other days in grey.
+- Longer maps offer months, and past about 18 months, years. Those show only the chosen period, and size places by number of visits.
+- Maps that offer years leave routes off, because they would cover the places. Add `show_routes: true` to draw them.
+- The map stays where it is when you choose a day, unless that day is somewhere else or would be tiny. With `auto_fit: false` it never moves.
+
+### Stats line
+
+Add `show_stats: true` for one more line under the map: visits, GPS points, average speed from points with speed data, the place with the most visits, and the export format. Like the caption, it follows the chosen day and time of day.
 
 ### Interactive filters
 
 `interactive: true` adds:
 
-- Format badge
-- Day selector with **All days** plus every local day present in visits or points
-- Labeled **From** / **Until** time sliders from **Start of day** to **End of day**, stacked automatically in narrow note panes
-- 15-minute slider steps
+- Labeled **From** / **Until** time sliders from **Start of day** to **End of day**, in 15-minute steps
+- A day menu, when the buttons under the map offer months or years, or are turned off
 - Reset button
 
 Filtering uses each timestamp's local day and local time in Obsidian.

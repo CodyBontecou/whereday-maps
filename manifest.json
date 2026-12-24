@@ -1,7 +1,7 @@
 {
 	"id": "iso-me-maps",
 	"name": "Whereday Maps",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"minAppVersion": "1.12.0",
 	"description": "Map your visits, routes and days from Whereday location exports inside your notes. Also reads Google Timeline, GPX, OwnTracks and Overland files.",
 	"author": "Cody Bontecou",

@@ -24,7 +24,7 @@ test('the sample command writes a note whose every block loads, and never overwr
   assert.ok(commands.has('create-sample-note'));
   await openSample(app);
   const blocks = [...files.get('Whereday sample/Whereday sample.md')!.matchAll(/```whereday\n([\s\S]*?)```/g)].map(m => parseBlockConfig(m[1]));
-  assert.equal(blocks.length, 5);
+  assert.equal(blocks.length, 6);
   for (const cfg of blocks) {
     const d = await loadExports(app, [cfg.source!], { exportsFolder: 'exports' });
     assert.ok(d.visits!.length > 100); assert.ok(d.points!.length > 1000);

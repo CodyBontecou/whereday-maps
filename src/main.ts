@@ -10,6 +10,8 @@ import { openSample } from "./sample";
 import { BlockConfig } from "./types";
 import {
 	DEFAULT_SETTINGS,
+	OLD_MARKER_COLOR,
+	OLD_ROUTE_COLOR,
 	findProviderByUrl,
 	getProvider,
 	isKeylessCarto,
@@ -95,6 +97,13 @@ export default class IsoMeMapsPlugin extends Plugin {
 				this.settings.tileAttribution = osm.attribution;
 			}
 			this.settings.cartoMigrated = true;
+			dirty = true;
+		}
+		// Maps now use the theme's accent. A color someone picked stays, and so does a later choice of the old ones.
+		if (!this.settings.accentMigrated) {
+			if (this.settings.markerColor.toLowerCase() === OLD_MARKER_COLOR) this.settings.markerColor = "";
+			if (this.settings.routeColor.toLowerCase() === OLD_ROUTE_COLOR) this.settings.routeColor = "";
+			this.settings.accentMigrated = true;
 			dirty = true;
 		}
 		if (!isExportFolderGranularity(this.settings.exportFolderGranularity)) {

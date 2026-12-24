@@ -1,0 +1,96 @@
+# The day and year buttons under a map, both styles, and every small figure.
+# Prerequisites: npm run build && node scripts/qa-vault.mjs <empty folder>, then Obsidian started on that vault with its own
+#   --user-data-dir, never a personal vault. All places and visits are invented. Dates assume the computer's timezone
+#   matches the one qa-vault.mjs ran in. Needs network for map tiles.
+# Side effects: none. Start with no note open, so each file name appears once.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - tap:
+      text: 03 A week in New York
+  - await:
+      visible:
+        text: 8 places, 128 km
+      timeout: 15000
+  - tap:
+      text: Saturday, March 10, 2018, 4 places
+  - await:
+      visible:
+        text: 4 places, 30 km
+  - assert:
+      visible:
+        text: 5 visits, 40 GPS points, from Google Timeline
+  - tap:
+      text: All 6 days
+  - await:
+      visible:
+        text: 8 places, 128 km
+  - tap:
+      text: 02 My city
+  - await:
+      visible:
+        text: 14,258 visits to 81 places, 44,297 km
+      timeout: 15000
+  - tap:
+      text: "2019"
+  - await:
+      visible:
+        text: 1,578 visits to 32 places, 5,061 km
+  - tap:
+      text: 08 Field notes
+  - await:
+      visible:
+        text: 104 h
+      timeout: 15000
+  - tap:
+      text: Saturday, March 10, 2018, 4 places
+  - await:
+      visible:
+        text: 19 h 49 min
+  - assert:
+      hidden:
+        text: 104 h
+  - tap:
+      text: 09 Strip
+  - await:
+      visible:
+        text: 12 h 19 min
+      timeout: 15000
+  - tap:
+      text: Next day
+  - await:
+      visible:
+        text: Sunday, March 11, 2018
+  - tap:
+      text: Previous day
+  - await:
+      visible:
+        text: 12 h 19 min
+  - tap:
+      text: 13 Field dial
+  - await:
+      visible:
+        text: at 3 other places
+      timeout: 15000
+  - tap:
+      text: 10 Route
+  - await:
+      visible:
+        text: 30 km, 40 GPS points, 3 gaps
+      timeout: 15000
+  - tap:
+      text: 11 Returns
+  - await:
+      visible:
+        text: 138 arrivals
+      timeout: 15000
+  - tap:
+      text: 12 Rhythm
+  - await:
+      visible:
+        text: 14,258 arrivals. Choose an hour to see its count.
+      timeout: 15000
+executionPrerequisite: Obsidian desktop open on a fresh vault from
+  scripts/qa-vault.mjs with community plugins trusted, left sidebar open,
+  settings closed.

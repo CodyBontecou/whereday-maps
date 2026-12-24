@@ -7,7 +7,7 @@ const BOOL_KEYS = new Set([
 	"show_routes",
 	"show_outings",
 	"show_stats",
-	"interactive",
+	"interactive", "picker", "show_caption",
 	"auto_fit",
 	"show_timeline", "on_this_day", "place_links", "playback", "heatmap", "auto_refresh", "show_dashboard",
 ]);
@@ -95,6 +95,10 @@ export function parseBlockConfig(source: string): BlockConfig {
 			(cfg as Record<string, unknown>)[key] = value;
 		} else if (key === "appearance" && (value === "native" || value === "whereday")) {
 			cfg.appearance = value;
+		} else if (key === "style" && (value === "default" || value === "field-notes")) {
+			cfg.style = value;
+		} else if (key === "streets" && (value === "quiet" || value === "color")) {
+			cfg.streets = value;
 		} else if (key === "source") {
 			cfg.source = value;
 		} else if (key === "date") {
@@ -133,6 +137,8 @@ export function parseBlockConfig(source: string): BlockConfig {
 				else if (key === "show_outings") cfg.show_outings = b;
 				else if (key === "show_stats") cfg.show_stats = b;
 				else if (key === "interactive") cfg.interactive = b;
+				else if (key === "picker") cfg.picker = b;
+				else if (key === "show_caption") cfg.show_caption = b;
 				else if (key === "auto_fit") cfg.auto_fit = b;
 				else if (key === "show_timeline") cfg.show_timeline = b;
 				else if (key === "on_this_day") cfg.on_this_day = b;

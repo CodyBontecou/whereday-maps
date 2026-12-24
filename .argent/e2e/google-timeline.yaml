@@ -16,15 +16,15 @@ steps:
       timeout: 15000
   - assert:
       visible:
-        text: 14,258
+        text: 14,258 visits to 81 places, 44,297 km
   - assert:
       visible:
-        text: 6,452 visits
+        text: "14,258 visits, 109,060 GPS points, most visits: Home (6,452), from Google Timeline"
   - tap:
       text: 03 A week in New York
   - await:
       visible:
-        text: Mar 8, 2018 → Mar 13, 2018
+        text: 8 places, 128 km
       timeout: 15000
   - assert:
       hidden:
@@ -44,6 +44,10 @@ steps:
   - await:
       visible:
         text: 6,452 visits · 2016-01-01 → 2024-12-23
+  - scroll-to:
+      target:
+        text: Hide
+      direction: down
   - tap:
       text: Hide
   - await:
@@ -53,7 +57,7 @@ steps:
       text: 01 Nine years
   - await:
       visible:
-        text: 109,060
+        text: 14,258 visits to 81 places, 44,297 km
       timeout: 15000
   - assert:
       hidden:
@@ -62,11 +66,11 @@ steps:
       text: 04 iPhone export
   - await:
       visible:
-        text: 1,050
+        text: 20 places, 434 km
       timeout: 15000
   - assert:
       visible:
-        text: "136"
+        text: "136 visits, 1,050 GPS points, most visits: Home (62), from Google Timeline"
   - tap:
       text: 06 Records
   - await:
@@ -78,13 +82,13 @@ steps:
       text: 05 Takeout month
   - await:
       visible:
-        text: Mar 1, 2023 → Mar 31, 2023
+        text: 20 places, 434 km
       timeout: 15000
   - tap:
       text: 2018-03-10
   - await:
       visible:
-        text: 5 stays · 24h local day
+        text: at 3 other places
       timeout: 15000
   - tap:
       text: 07 Journal
@@ -102,11 +106,12 @@ steps:
       key: enter
   - await:
       visible:
-        text: May 14, 2026 → May 14, 2026
+        text: A week on a map
       timeout: 15000
-  - assert:
-      visible:
-        text: 8.6 km
+  - scroll-to:
+      target:
+        text: 8 places, 62 km
+      direction: down
 executionPrerequisite: Obsidian desktop open on a fresh vault from
   scripts/qa-vault.mjs with community plugins trusted, left sidebar open,
   settings closed.

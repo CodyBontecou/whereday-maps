@@ -2,23 +2,20 @@ import * as L from "leaflet";
 import { BlockConfig, ExportShape, LocationPoint } from "../types";
 import { IsoMeSettings, resolveTileLayer } from "../settings";
 import { addBasemap } from "./basemap";
-import { isDark } from "./theme";
-import { durationLabel } from "../journal";
+import { cssColor } from "./theme";
+import { quietStreets, resolveStyle } from "../look";
 import { localDay, parseDay } from "../atlas";
+import { dayPeriod, dayTitle, groupPlaces, kmLabel, placeLabel, placeTimes, plural, spanLabel, timeLabel } from "../places";
 import { staySegments, StaySegment, daySamples, routeSummary, arrivalCounts, rhythmCounts, moveDay } from "../visualizations";
 
-const labels={"stay-strip":"Stays", "day-dial":"Day dial", "route-card":"Recorded route", "return-calendar":"Returns", "weekly-rhythm":"Weekly rhythm"};
 const weekday=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-const fmtTime=(value:number)=>new Date(value).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-const dayLabel=(day:string)=>parseDay(day)!.toLocaleDateString([],{month:"short",day:"numeric"});
+const dayLabel=(day:string)=>parseDay(day)!.toLocaleDateString([],{month:"long",day:"numeric"});
+const hourLabel=(time:number)=>new Date(time).toLocaleTimeString(undefined,{hour:"numeric"});
 function btn(parent: HTMLElement,text:string,label:string,callback:()=>void): HTMLButtonElement {
 	const b=parent.createEl("button",{text});b.type="button";b.setAttribute("aria-label",label);b.addEventListener("click",callback);return b;
 }
-function stayLabel(s: StaySegment): string {
-	return `${s.visit.locationName?.trim()||"Unnamed stop"} · ${fmtTime(s.from)}–${fmtTime(s.until)} · ${durationLabel(s.minutes)}${!s.visit.departedAt ? " · open at snapshot" : ""}`;
-}
-function details(parent:HTMLElement,text:string):void {
-	const d=parent.createEl("details",{cls:"wd-viz-info"});d.createEl("summary",{text:"About this view"});d.createEl("p",{text});
+function icon(parent:HTMLElement,path:string):void {
+	svgEl(svgEl(parent,"svg",{viewBox:"0 0 16 16",width:"16",height:"16","aria-hidden":"true",class:"wd-icon"}),"path",{d:path});
 }
 function svgEl<K extends keyof SVGElementTagNameMap>(parent:SVGElement|HTMLElement,tag:K,attrs:Record<string,string>):SVGElementTagNameMap[K] {
 	return parent.createSvg(tag,{attr:attrs});
@@ -27,73 +24,89 @@ function svgEl<K extends keyof SVGElementTagNameMap>(parent:SVGElement|HTMLEleme
 /** A single visualization owns only its DOM/map/timers. It never reads or writes journal state. */
 export function renderVisualization(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,anchor:Date,settings:IsoMeSettings,onDateChange?:(day:string)=>void):()=>void {
 	const view=cfg.view!;parent.addClass("wd-viz-block");parent.addClass(`wd-viz-${view}-block`);
-	if(cfg.appearance!=="native")parent.addClass("wd-appearance");
+	const field=resolveStyle(cfg,settings.mapStyle)==="field-notes",monthly=view==="return-calendar";
+	if(field)parent.addClass("wd-appearance");else parent.removeClass("wd-appearance");
 	const card=parent.createDiv({cls:`wd-viz wd-viz-${view}`});
-	const header=card.createDiv({cls:"wd-viz-header"});header.createEl("h3",{text:cfg.title||labels[view]});
+	const header=card.createDiv({cls:"wd-viz-header"}),heading=header.createDiv({cls:"wd-viz-heading"}),title=heading.createEl("h3",{text:cfg.title||(view==="weekly-rhythm"?"Weekly rhythm":"")});
+	// A custom title keeps the date beside it; without one the date is the title.
+	const dateLabel=view==="weekly-rhythm"?null:cfg.title?heading.createSpan():title;dateLabel?.setAttribute("aria-live","polite");
 	let day=localDay(anchor),disposed=false,stopBody:(()=>void)|undefined;
 	const body=card.createDiv({cls:"wd-viz-body"});
 	let date:HTMLInputElement|undefined;
 	const draw=()=>{
 		if(disposed)return;stopBody?.();stopBody=undefined;body.empty();
 		if(date)date.value=day;
-		if(view==="stay-strip"||view==="day-dial")renderStays(body,data,cfg,day);
-		else if(view==="route-card")stopBody=renderRouteCard(body,data,cfg,day,settings);
+		if(dateLabel)dateLabel.textContent=monthly?parseDay(day)!.toLocaleDateString(undefined,{month:"long",year:"numeric"}):dayTitle(day);
+		if(view==="stay-strip"||view==="day-dial")renderStays(body,data,cfg,day,field);
+		else if(view==="route-card")stopBody=renderRouteCard(body,data,cfg,day,settings,field);
 		else if(view==="return-calendar")renderCalendar(body,data,cfg,day);
 		else renderRhythm(body,data,cfg);
 	};
+	const go=(next:string)=>{day=next;onDateChange?.(day);draw();};
 	if(view!=="weekly-rhythm") {
-		const navigation=header.createDiv({cls:"wd-viz-date"}),month=view==="return-calendar";
-		btn(navigation,"‹",month?"Previous month":"Previous day",()=>{day=moveDay(day,-1,month);onDateChange?.(day);draw();});
-		date=navigation.createEl("input");date.type="date";date.value=day;date.setAttribute("aria-label","Visualization date");
-		date.addEventListener("change",()=>{if(parseDay(date!.value)){day=date!.value;onDateChange?.(day);draw();}});
-		btn(navigation,"›",month?"Next month":"Next day",()=>{day=moveDay(day,1,month);onDateChange?.(day);draw();});
+		const navigation=header.createDiv({cls:"wd-viz-date"});
+		icon(btn(navigation,"",monthly?"Previous month":"Previous day",()=>go(moveDay(day,-1,monthly))),"M10 3 5 8l5 5");
+		const jump=navigation.createEl("label",{cls:"wd-viz-jump"});icon(jump,"M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3");
+		date=jump.createEl("input");date.type="date";date.value=day;date.setAttribute("aria-label","Visualization date");
+		date.addEventListener("click",()=>{try{date?.showPicker?.();}catch{/* the field still takes typing */}});
+		date.addEventListener("change",()=>{if(parseDay(date!.value))go(date!.value);});
+		icon(btn(navigation,"",monthly?"Next month":"Next day",()=>go(moveDay(day,1,monthly))),"M6 3l5 5-5 5");
 	}
 	draw();
 	return ()=>{disposed=true;stopBody?.();};
 }
-function renderStays(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day:string):void {
+function renderStays(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day:string,field:boolean):void {
 	const {stays,hidden,hours}=staySegments(data,day,cfg.min_stop_minutes??1);
-	const detail=parent.createDiv({cls:"wd-viz-selection"});detail.setAttribute("role","status");detail.setAttribute("aria-live","polite");
-	const selection=parent.createEl("select",{cls:"wd-viz-stay-select"});selection.setAttribute("aria-label","Select a stay");
-	const choose=(index:number)=>{
-		const s=stays[index];if(!s)return;
-		selection.value=String(index);detail.empty();const name=detail.createEl("strong",{text:s.visit.locationName?.trim()||"Unnamed stop"});name.title=name.textContent||"";
-		detail.createSpan({text:`${fmtTime(s.from)}–${fmtTime(s.until)} · ${durationLabel(s.minutes)} · ${s.visit.confirmationStatus||"Status unavailable"}${!s.visit.departedAt?" · open at snapshot":""}`});
-	};
-	stays.forEach((s,i)=>{const o=selection.createEl("option",{text:stayLabel(s)});o.value=String(i);});
-	if(cfg.view==="stay-strip")selection.addClass("wd-viz-sr-only");
-	selection.disabled=!stays.length;selection.addEventListener("change",()=>choose(Number(selection.value)));
-	if(!stays.length){selection.createEl("option",{text:"No recorded stays"});detail.createSpan({text:`No stays on ${dayLabel(day)} match this view.`});}
-	const chart=parent.createDiv({cls:cfg.view==="day-dial"?"wd-viz-dial":"wd-viz-strip"});
-	// Chart precedes the fixed-size detail region; the native select is its keyboard equivalent.
-	detail.before(chart);
-	if(cfg.view==="stay-strip") {
-		const scroll=chart.createDiv({cls:"wd-viz-strip-scroll"}),track=scroll.createDiv({cls:"wd-viz-strip-track"});
-		track.style.height=`${Math.max(1,...stays.map(s=>s.lane+1))*20}px`;
-		stays.forEach((s,i)=>{
-			const b=btn(track,"",stayLabel(s),()=>choose(i));b.className=`wd-viz-stay wd-ink-${s.ink}`;b.title=stayLabel(s);
-			b.style.left=`${s.start*100}%`;b.style.width=`${Math.max(0.1,(s.end-s.start)*100)}%`;b.style.top=`${s.lane*20+3}px`;
-			b.addEventListener("pointerenter",()=>choose(i));b.addEventListener("focus",()=>choose(i));
-		});
-		const axis=chart.createDiv({cls:"wd-viz-axis"});for(const hour of [0,6,12,18,24])axis.createSpan({text:String(hour).padStart(2,"0")});
-	} else {
-		const svg=svgEl(chart,"svg",{viewBox:"0 0 240 240","aria-hidden":"true",class:"wd-viz-clock"});
-		svgEl(svg,"circle",{cx:"120",cy:"120",r:"88",class:"wd-viz-dial-track"});
-		for(let hour=0;hour<24;hour++) {
-			const angle=hour*Math.PI/12;
-			svgEl(svg,"line",{x1:String(120+101*Math.sin(angle)),y1:String(120-101*Math.cos(angle)),x2:String(120+(hour%6===0?108:105)*Math.sin(angle)),y2:String(120-(hour%6===0?108:105)*Math.cos(angle)),class:"wd-viz-clock-tick"});
-		}
-		stays.forEach((s,i)=>{
-			const radius=88-Math.min(s.lane,7)*8,circumference=2*Math.PI*radius,length=Math.max(.25,(s.end-s.start)*circumference);
-			const arc=svgEl(svg,"circle",{cx:"120",cy:"120",r:String(radius),class:`wd-viz-dial-stay wd-ink-${s.ink}`,"stroke-dasharray":`${length} ${Math.max(0,circumference-length)}`,"stroke-dashoffset":String(-s.start*circumference),transform:"rotate(-90 120 120)"});
-			const title=svgEl(arc,"title",{});title.textContent=stayLabel(s);arc.addEventListener("pointerenter",()=>choose(i));arc.addEventListener("click",()=>choose(i));
-		});
-		const label=svgEl(svg,"text",{x:"120",y:"119","text-anchor":"middle",class:"wd-viz-clock-date"});label.textContent=dayLabel(day);
-		const count=svgEl(svg,"text",{x:"120",y:"136","text-anchor":"middle",class:"wd-viz-clock-count"});count.textContent=`${stays.length} stays`;
+	if(!stays.length) {
+		parent.createEl("p",{text:hidden?`Only stops shorter than ${plural(cfg.min_stop_minutes??1,"minute")} on ${dayLabel(day)}.`:`No stays recorded on ${dayLabel(day)}.`,cls:"wd-viz-empty"});return;
 	}
-	if(stays.length)choose(0);
-	parent.createEl("p",{text:`${stays.length} stays${hidden?` · ${hidden} short stops hidden`:""} · ${hours}h local day`,cls:"wd-viz-caption"});
-	details(parent,"Loaded visits only. Blank areas are recording gaps, not confirmed absence. Overnight stays are clipped to the selected local day; open visits end at the export snapshot. Use the stay selector to explore with a keyboard. Overlaps use separate strip rows or inner dial rings; more than eight overlapping dial lanes share the innermost ring. On DST days arcs use elapsed fractions of the 23/25-hour local day.");
+	// Numbers follow the day; the main place is where most of it went.
+	const times=placeTimes(groupPlaces(stays.map(s=>s.visit),data.exportDate),dayPeriod(day),data.exportDate);
+	const main=times.reduce((a,b)=>b.minutes>a.minutes?b:a),order:typeof times=[];
+	const place=(s:StaySegment)=>times.find(t=>t.visits.includes(s.visit))??main;
+	for(const s of stays)if(!order.includes(place(s)))order.push(place(s));
+	const lanes=Math.max(...stays.map(s=>s.lane))+1;
+	const chart=parent.createDiv({cls:cfg.view==="day-dial"?"wd-dial-figure":"wd-strip-figure"}),list=parent.createEl("ol",{cls:"wd-stays"});
+	const rows=stays.map(s=>{
+		const row=list.createEl("li",{cls:place(s)===main?"is-main":""});
+		row.createEl("b",{text:field?String(order.indexOf(place(s))+1):""});
+		row.createSpan({text:`${timeLabel(s.from)} – ${timeLabel(s.until)}`,cls:"wd-stay-time"});
+		row.createSpan({text:`${s.visit.locationName?.trim()||(order.length>1?`Place ${order.indexOf(place(s))+1}`:"Unnamed place")}${s.visit.departedAt?"":", still there at export"}`,cls:"wd-stay-name"});
+		row.createSpan({text:spanLabel(s.minutes),cls:"wd-stay-length"});
+		return row;
+	});
+	const link=(part:HTMLElement|SVGElement,i:number)=>{
+		const mark=(on:boolean)=>{for(const el of [part,rows[i]])el.classList?.toggle("is-active",on);};
+		for(const el of [part,rows[i]]){el.addEventListener("pointerenter",()=>mark(true));el.addEventListener("pointerleave",()=>mark(false));}
+	};
+	if(cfg.view==="stay-strip") {
+		// The list under it says the same in words.
+		const strip=chart.createDiv({cls:"wd-strip"});strip.setAttribute("aria-hidden","true");
+		stays.forEach((s,i)=>{
+			const part=strip.createDiv({cls:`wd-strip-stay${place(s)===main?" is-main":""}`});part.title=placeLabel(place(s).place);
+			part.style.left=`${s.start*100}%`;part.style.width=`${(s.end-s.start)*100}%`;part.style.top=`${s.lane/lanes*100}%`;part.style.height=`${100/lanes}%`;link(part,i);
+		});
+		const axis=chart.createDiv({cls:"wd-viz-axis"}),{start,end}=dayPeriod(day);axis.setAttribute("aria-hidden","true");
+		for(const part of [0,.25,.5,.75,1])axis.createSpan({text:hourLabel(start+(end-start)*part)});
+	} else {
+		const ring=26,edge=163,others=times.filter(t=>t!==main&&t.minutes>0),away=others.reduce((sum,t)=>sum+t.minutes,0);
+		const big=spanLabel(others.length?away:main.minutes),small=others.length?`at ${plural(others.length,"other place")}`:main.place.name?`at ${main.place.name}`:"at one place";
+		const svg=svgEl(chart,"svg",{viewBox:"-10 -10 400 400",role:"img","aria-label":`24-hour dial of ${plural(stays.length,"stay")}. ${big} ${small}.`,class:"wd-dial-clock"});
+		svgEl(svg,"circle",{cx:"190",cy:"190",r:"150",class:"wd-dial-ring"});
+		stays.forEach((s,i)=>{
+			const width=ring/lanes,radius=edge-width*(s.lane+.5),around=2*Math.PI*radius,gap=Math.min(1.5,(s.end-s.start)*around/3),length=(s.end-s.start)*around-gap;
+			const arc=svgEl(svg,"circle",{cx:"190",cy:"190",r:radius.toFixed(2),class:`wd-dial-stay${place(s)===main?" is-main":""}`,"stroke-width":String(width),"stroke-dasharray":`${length.toFixed(2)} ${(around-length).toFixed(2)}`,"stroke-dashoffset":(-s.start*around-gap/2).toFixed(2),transform:"rotate(-90 190 190)"});
+			svgEl(arc,"title",{}).textContent=placeLabel(place(s).place);link(arc,i);
+		});
+		for(let hour=0;hour<24;hour++) {
+			const angle=hour*Math.PI/12,at=(radius:number,turn:(n:number)=>number)=>(190+radius*turn(angle)).toFixed(1),out=hour%6?173:178;
+			svgEl(svg,"line",{x1:at(168,Math.sin),y1:at(-168,Math.cos),x2:at(out,Math.sin),y2:at(-out,Math.cos),class:"wd-dial-hour"});
+		}
+		const text=(value:string,y:number,cls:string)=>{svgEl(svg,"text",{x:"190",y:String(y),"text-anchor":"middle",class:cls}).textContent=value;};
+		text("Midnight",2,"wd-dial-small");text("Noon",388,"wd-dial-small");text(big,196,"wd-dial-big");text(small.length>30?`${small.slice(0,29)}…`:small,222,"wd-dial-small");
+	}
+	const notes=[hidden?`${plural(hidden,"shorter stop")} hidden.`:"",hours===24?"":`The clocks changed: this day had ${hours} hours.`].filter(Boolean).join(" ");
+	if(notes)parent.createEl("p",{text:notes,cls:"wd-viz-caption"});
 }
 function renderCalendar(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day:string):void {
 	const picker=parent.createEl("select",{cls:"wd-viz-place-select"});picker.setAttribute("aria-label","Filter by exported place name");
@@ -111,24 +124,23 @@ function renderCalendar(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day:
 		for(let i=0;i<offset;i++)calendar.createSpan();
 		for(let i=1;i<=last;i++){
 			const key=`${month}-${String(i).padStart(2,"0")}`,count=counts.get(key)??0;
-			const b=btn(calendar,String(i),`${dayLabel(key)} · ${count} recorded arrivals`,()=>{selection.textContent=`${dayLabel(key)} · ${count} recorded arrivals`;});
-			b.title=b.getAttribute("aria-label")!;b.className="wd-viz-calendar-day";b.style.setProperty("--wd-density",String(count? .12+.28*count/max : 0));
+			const b=btn(calendar,String(i),`${dayLabel(key)}, ${plural(count,"arrival")}`,()=>{selection.textContent=`${dayLabel(key)}, ${plural(count,"arrival")}`;});
+			b.title=b.getAttribute("aria-label")!;b.className="wd-viz-calendar-day";b.style.setProperty("--wd-density",String(count? .14+.36*count/max : 0));
 			if(key===day)b.setAttribute("aria-current","date");
 		}
-		selection.textContent=`${first.toLocaleDateString([],{month:"long",year:"numeric"})} · ${[...counts.values()].reduce((a,b)=>a+b,0)} arrivals`;
+		selection.textContent=plural([...counts.values()].reduce((a,b)=>a+b,0),"arrival");
 	};picker.addEventListener("change",()=>{cfg.place=picker.value;draw();});draw();
-	details(parent,"Counts are recorded arrivals in loaded sources, using this computer's timezone. Place filtering matches an exported name exactly, ignoring case. Equal names may represent different venues. Empty days mean no matching records, not proof of no visit.");
 }
 function renderRhythm(parent:HTMLElement,data:ExportShape,cfg:BlockConfig):void {
 	const counts=rhythmCounts(data,cfg.place),max=Math.max(1,...counts.reduce((all,row)=>all.concat(row),[]));
-	const key=parent.createDiv({cls:"wd-viz-rhythm-key"});for(const hour of ["00","06","12","18","24"])key.createSpan({text:hour});
+	const key=parent.createDiv({cls:"wd-viz-rhythm-key"});for(const hour of [0,6,12,18,24])key.createSpan({text:hourLabel(new Date(2026,0,1,hour).getTime())});key.setAttribute("aria-hidden","true");
 	const grid=parent.createDiv({cls:"wd-viz-rhythm"});grid.setAttribute("role","grid");grid.setAttribute("aria-label","Recorded arrivals by weekday and hour");
-	const detail=parent.createEl("p",{text:cfg.place?`Arrivals · ${cfg.place}`:"Select an hour to inspect arrivals",cls:"wd-viz-selection"});detail.setAttribute("role","status");
+	const detail=parent.createEl("p",{text:`${plural(counts.reduce((sum,row)=>sum+row.reduce((a,b)=>a+b,0),0),"arrival")}${cfg.place?` at ${cfg.place}`:""}. Choose an hour to see its count.`,cls:"wd-viz-selection"});detail.setAttribute("role","status");
 	const cells:HTMLButtonElement[]=[];
 	counts.forEach((row,d)=>{
 		const line=grid.createDiv({cls:"wd-viz-rhythm-row"});line.setAttribute("role","row");line.createSpan({text:weekday[d].slice(0,1),cls:"wd-viz-weekday"}).setAttribute("aria-label",weekday[d]);
 		row.forEach((count,h)=>{
-			const text=`${weekday[d]}, ${String(h).padStart(2,"0")}:00–${String(h+1).padStart(2,"0")}:00 · ${count} recorded arrivals`;
+			const text=`${weekday[d]}, ${hourLabel(new Date(2026,0,1,h).getTime())} – ${hourLabel(new Date(2026,0,1,h+1).getTime())}, ${plural(count,"arrival")}`;
 			const b=btn(line,"",text,()=>{detail.textContent=text;});b.title=text;b.className="wd-viz-rhythm-cell";b.setAttribute("role","gridcell");b.tabIndex=cells.length===0?0:-1;
 			b.style.setProperty("--wd-density",String(count ? .18+.72*count/max : 0));
 			b.addEventListener("focus",()=>{for(const cell of cells)cell.tabIndex=cell===b?0:-1;detail.textContent=text;});
@@ -138,24 +150,23 @@ function renderRhythm(parent:HTMLElement,data:ExportShape,cfg:BlockConfig):void 
 			});cells.push(b);
 		});
 	});
-	parent.createEl("p",{text:`${counts.reduce((sum,row)=>sum+row.reduce((a,b)=>a+b,0),0)} recorded arrivals · local time`,cls:"wd-viz-caption"});
-	details(parent,"Each cell counts visit arrivals in one weekday/hour across loaded sources. Intensity is relative frequency, not dwell time or continuous coverage. Use arrow keys within the grid. No activity type is inferred.");
 }
-function renderRouteCard(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day:string,settings:IsoMeSettings):()=>void {
+function renderRouteCard(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day:string,settings:IsoMeSettings,field:boolean):()=>void {
 	const points=daySamples(data,day),summary=routeSummary(points);
-	if(!points.length){parent.createEl("p",{text:`No recorded GPS samples on ${dayLabel(day)}.`,cls:"wd-viz-empty"});return ()=>{};}
-	parent.createEl("p",{text:`${summary.meters<1000?`${Math.round(summary.meters)} m`:`${(summary.meters/1000).toFixed(1)} km`} · ${points.length.toLocaleString()} samples${summary.gaps?` · ${summary.gaps} breaks`:""}`,cls:"wd-viz-caption"});
+	if(!points.length){parent.createEl("p",{text:`No recorded GPS points on ${dayLabel(day)}.`,cls:"wd-viz-empty"});return ()=>{};}
 	const canvas=parent.createDiv({cls:"wd-viz-route-map"});canvas.style.height=`${Math.max(120,Math.min(480,cfg.height??200))}px`;
 	let disposed=false;
 	const map=L.map(canvas,{zoomControl:true,attributionControl:true,scrollWheelZoom:false});
 	const tiles=resolveTileLayer(settings,cfg);if(!addBasemap(map,tiles,message=>{if(disposed)return;const notice=parent.createEl("p",{text:message,cls:"iso-me-basemap-notice"});notice.setAttribute("role","status");canvas.before(notice);}))canvas.addClass("wd-viz-map-local");
-	const layer=L.layerGroup().addTo(map),color=isDark(canvas)?"#E0B565":"#1E2B45";
+	if(quietStreets(tiles.url,cfg.streets,settings.streets))canvas.addClass("wd-quiet-streets");
+	const layer=L.layerGroup().addTo(map),color=cssColor(parent,"--wd-route","#7852ee"),fill=cssColor(parent,"--wd-on",color),halo=cssColor(parent,"--wd-paper","#ffffff");
 	const stride=Math.max(1,Math.ceil(points.length/4000));
-	for(const segment of summary.segments)if(segment.length>1){const sampled=segment.filter((_,i)=>i===0||i===segment.length-1||i%stride===0);L.polyline(sampled.map(p=>[p.latitude,p.longitude] as L.LatLngTuple),{color,weight:3,opacity:.9}).addTo(layer);}
+	for(const segment of summary.segments)if(segment.length>1){const sampled=segment.filter((_,i)=>i===0||i===segment.length-1||i%stride===0);L.polyline(sampled.map(p=>[p.latitude,p.longitude] as L.LatLngTuple),{color,weight:3,opacity:1,dashArray:field?"1 6":undefined,lineCap:"round",lineJoin:"round"}).addTo(layer);}
 	const coordinate=(p:LocationPoint):L.LatLngTuple=>[p.latitude,p.longitude];
-	const cursor=L.circleMarker(coordinate(points[0]),{radius:6,color,weight:2,fillColor:color,fillOpacity:1}).addTo(layer);
+	const cursor=L.circleMarker(coordinate(points[0]),{radius:9,color:halo,weight:2.5,fillColor:fill,fillOpacity:1}).addTo(layer);
 	let fitted=false,index=0,running=false,timer:number|undefined;
 	const fit=()=>{if(disposed)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;map.invalidateSize({pan:false});if(!fitted){if(points.length===1)map.setView(coordinate(points[0]),cfg.zoom??14);else map.fitBounds(L.latLngBounds(points.map(coordinate)),{padding:[16,16],maxZoom:16,animate:false});fitted=true;}};
+	parent.createEl("p",{text:[kmLabel(summary.meters/1000),plural(points.length,"GPS point"),summary.gaps?plural(summary.gaps,"gap"):""].filter(Boolean).join(", "),cls:"wd-viz-caption"});
 	const row=parent.createDiv({cls:"wd-viz-route-controls"});
 	const play=btn(row,"Play","Play recorded route",()=>{if(disposed)return;if(running)pause();else if(points.length>1){if(index===points.length-1)index=0;running=true;play.textContent="Pause";play.setAttribute("aria-label","Pause recorded route");update();timer=window.setTimeout(tick,500);}});
 	play.disabled=points.length<2;
@@ -165,13 +176,12 @@ function renderRouteCard(parent:HTMLElement,data:ExportShape,cfg:BlockConfig,day
 	const pause=()=>{running=false;if(timer!==undefined)window.clearTimeout(timer);timer=undefined;play.textContent="Play";play.setAttribute("aria-label","Play recorded route");};
 	const update=()=>{
 		slider.value=String(index);const point=points[index],gap=index?Date.parse(point.timestamp)-Date.parse(points[index-1].timestamp):0;
-		const text=`${fmtTime(Date.parse(point.timestamp))} · ${index+1} / ${points.length}${gap>30*60000?` · recording gap ${durationLabel(gap/60000)}`:""}`;
+		const text=`${timeLabel(Date.parse(point.timestamp))}, point ${index+1} of ${points.length}${gap>30*60000?`, after a recording gap of ${spanLabel(gap/60000)}`:""}`;
 		label.textContent=text;slider.setAttribute("aria-valuetext",text);cursor.setLatLng(coordinate(point));if(index)map.panTo(coordinate(point),{animate:false});
 	};
 	const tick=()=>{timer=undefined;if(disposed||!running)return;if(index<points.length-1){index++;update();}if(index===points.length-1)pause();else timer=window.setTimeout(tick,500);};
 	slider.addEventListener("input",()=>{if(disposed)return;pause();const value=Number(slider.value);index=Number.isFinite(value)?Math.max(0,Math.min(points.length-1,Math.round(value))):0;update();});
 	const doc=canvas.ownerDocument,visibility=()=>{if(doc.hidden)pause();};doc.addEventListener("visibilitychange",visibility);
 	const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(fit):null;observer?.observe(canvas);fit();update();
-	details(parent,`Recorded points replay at two samples per second. Gaps over 30 minutes break the line and are skipped during playback; no intermediate positions are invented. Outliers are excluded. ${tiles.enabled?"Basemap uses your configured tile provider.":"Local track only; no basemap tile requests."}`);
 	return ()=>{disposed=true;pause();observer?.disconnect();doc.removeEventListener("visibilitychange",visibility);map.remove();};
 }

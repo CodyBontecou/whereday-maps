@@ -101,7 +101,15 @@ export interface BlockConfig {
 	view?: import("./visualizations").VisualizationView;
 	place?: string;
 	journal?: boolean;
+	/** The older name for `style`: whereday is field-notes, native is default. */
 	appearance?: "whereday" | "native";
+	style?: import("./look").MapStyle;
+	/** quiet recolors street tiles to a soft grey; color leaves them as the provider drew them. */
+	streets?: import("./look").StreetStyle;
+	/** The day, month or year buttons under a map that covers more than one day. */
+	picker?: boolean;
+	/** The date, places and distance line. */
+	show_caption?: boolean;
 	show_receipt?: boolean;
 	show_review?: boolean;
 	show_passports?: boolean;
