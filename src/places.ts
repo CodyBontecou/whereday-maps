@@ -14,8 +14,8 @@ export function visitMinutes(v: Visit, snapshot?: string, window?: Pick<Period, 
 	return Math.max(0, Math.min(end, window?.end ?? Infinity) - Math.max(start, window?.start ?? -Infinity)) / 60000 || 0;
 }
 
-/** Recorded positions drift, so visits within 60 m share a place unless their names differ. */
-export function groupPlaces(visits: Visit[], snapshot?: string): Place[] {
+/** Recorded positions drift, so visits within 60 m share a place unless their names differ. `span` limits the time counted. */
+export function groupPlaces(visits: Visit[], snapshot?: string, span?: Pick<Period, "start" | "end">): Place[] {
 	const cells = new Map<string, Place[]>(), places: Place[] = [];
 	const same = (name: string | null) => name?.toLocaleLowerCase() ?? null;
 	for (const v of visits) {
@@ -37,7 +37,7 @@ export function groupPlaces(visits: Visit[], snapshot?: string): Place[] {
 			const key = `${x}:${y}`, cell = cells.get(key);
 			if (cell) cell.push(best); else cells.set(key, [best]);
 		}
-		best.visits.push(v); best.minutes += visitMinutes(v, snapshot);
+		best.visits.push(v); best.minutes += visitMinutes(v, snapshot, span);
 		best.name ??= name; best.address ??= v.address?.trim() || null;
 	}
 	places.sort((a, b) => b.minutes - a.minutes || b.visits.length - a.visits.length);
@@ -55,6 +55,12 @@ const DAY = 86400000, DAYS_AS_DAYS = 45, DAYS_AS_MONTHS = 550;
 export function dayPeriod(day: string): Period {
 	const [start, end] = dayWindow(day);
 	return { key: day, start, end };
+}
+
+/** The time a block's `from` and `until` cover, both days included. */
+export function daySpan(from?: string, until?: string): Pick<Period, "start" | "end"> | undefined {
+	if (!from && !until) return undefined;
+	return { start: from ? dayWindow(from)[0] : -Infinity, end: until ? dayWindow(until)[1] : Infinity };
 }
 
 /** What the picker under a map offers: days, or months and years when there are too many days. Only periods with data. */

@@ -130,3 +130,10 @@ test('a chosen marker color is used in the default style and left out of field n
   assert.equal((await show(week, {}, settings)).parent.style['--wd-on'], '#ff0000');
   assert.equal((await show(week, { style: 'field-notes' }, settings)).parent.style['--wd-on'], undefined);
 });
+
+test('time per place counts only the days between from and until', async () => {
+  const trip: ExportShape = { points: null, visits: [stay(at(2026, 7, 1, 0), at(2026, 9, 17, 0), 10), { ...stay(at(2026, 9, 9, 10), at(2026, 9, 9, 13), 11), locationName: 'Cafe' }] };
+  const { parent, child } = await show(trip, { style: 'field-notes', from: '2026-10-08', until: '2026-10-10' });
+  assert.deepEqual(parent.all().filter(e => e.tag === 'li').map(e => e.children[2].textContent), ['72 h', '3 h']);
+  child.onunload();
+});
