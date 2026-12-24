@@ -1,4 +1,4 @@
-import { Plugin } from "obsidian";
+import { Notice, Plugin } from "obsidian";
 import {
 	isExportFolderGranularity,
 	normalizeExportFolderPathTemplate,
@@ -6,6 +6,7 @@ import {
 } from "./export-layout";
 import { parseBlockConfig } from "./parser";
 import { MapRenderChild } from "./render/map-block";
+import { openSample } from "./sample";
 import { BlockConfig } from "./types";
 import {
 	DEFAULT_SETTINGS,
@@ -51,6 +52,13 @@ export default class IsoMeMapsPlugin extends Plugin {
 				"```whereday", `source: ${JSON.stringify(this.settings.exportsFolder || "exports")}`,
 				"journal: true", "show_receipt: true", "auto_refresh: true", "tile_provider: none", "```", ""
 			].join("\n")),
+		});
+		this.addCommand({
+			id: "create-sample-note",
+			name: "Create sample note",
+			callback: () => {
+				openSample(this.app).catch(e => new Notice(`Whereday: ${e instanceof Error ? e.message : String(e)}`));
+			},
 		});
 		this.addSettingTab(new IsoMeSettingTab(this.app, this));
 	}

@@ -1151,3 +1151,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .wd-viz-selection strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iso-me-block .wd-viz .wd-viz-sr-only { position: absolute; width: 1px; min-width: 0; height: 1px; margin: -1px; padding: 0; opacity: 0; overflow: hidden; }
 .wd-viz-route-map { margin-top: 8px; }
+
+.wd-keep-going { margin: 6px 0 0; }
+.wd-keep-going button {
+	height: auto;
+	padding: 0 4px;
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: inherit;
+	text-decoration: underline;
+}

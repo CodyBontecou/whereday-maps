@@ -1,5 +1,6 @@
 import { durationLabel } from "../journal";
 import * as L from "leaflet";
+import { localDay } from "../atlas";
 import { Visit } from "../types";
 
 export function escapeHtml(value: string): string {
@@ -66,11 +67,42 @@ export function buildVisitPopup(visit: Visit): string {
 	return parts.join("");
 }
 
+/** Past this many visits, repeat stays are drawn as one marker per place. */
+const MANY_VISITS = 1500;
+
+function renderPlaces(target: L.LayerGroup, visits: Visit[], color: string | ((visit: Visit) => string)): L.LatLngTuple[] {
+	const places = new Map<string, Visit[]>();
+	for (const v of visits) {
+		// About 50 m, so a place keeps one marker when its recorded position drifts a little.
+		const key = `${Math.round(v.latitude * 2000)}:${Math.round(v.longitude * 2000)}`, group = places.get(key);
+		if (group) group.push(v); else places.set(key, [v]);
+	}
+	const bounds: L.LatLngTuple[] = [];
+	for (const group of [...places.values()].sort((a, b) => b.length - a.length)) {
+		const newest = group.reduce((a, b) => Date.parse(b.arrivedAt) > Date.parse(a.arrivedAt) ? b : a);
+		const oldest = group.reduce((a, b) => Date.parse(b.arrivedAt) < Date.parse(a.arrivedAt) ? b : a);
+		const named = newest.locationName ? newest : group.find(v => v.locationName) ?? newest;
+		const latlng: L.LatLngTuple = [newest.latitude, newest.longitude], ink = typeof color === "function" ? color(newest) : color;
+		const minutes = group.reduce((sum, v) => sum + Math.max(0, v.durationMinutes ?? 0), 0);
+		const popup = group.length === 1 ? buildVisitPopup(newest) : [
+			named.locationName ? `<div class="iso-me-popup-title">${escapeHtml(named.locationName)}</div>` : "",
+			named.address ? `<div class="iso-me-popup-address">${escapeHtml(named.address)}</div>` : "",
+			`<div class="iso-me-popup-times">${group.length.toLocaleString()} visits · ${escapeHtml(localDay(new Date(oldest.arrivedAt)))} → ${escapeHtml(localDay(new Date(newest.arrivedAt)))}</div>`,
+			minutes > 0 ? `<div class="iso-me-popup-duration">Total: ${escapeHtml(durationLabel(minutes))}</div>` : "",
+		].join("");
+		L.circleMarker(latlng, { radius: Math.min(18, 3 + Math.log2(group.length + 1) * 1.6), color: ink, fillColor: ink, fillOpacity: 0.75, weight: 1 })
+			.bindPopup(popup).addTo(target);
+		bounds.push(latlng);
+	}
+	return bounds;
+}
+
 export function renderVisitMarkers(
 	target: L.LayerGroup,
 	visits: Visit[],
 	color: string | ((visit: Visit) => string),
 ): L.LatLngTuple[] {
+	if (visits.length > MANY_VISITS) return renderPlaces(target, visits, color);
 	const bounds: L.LatLngTuple[] = [];
 
 	// Compute duration range for dynamic sizing

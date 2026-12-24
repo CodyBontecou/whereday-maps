@@ -18,6 +18,7 @@ const FORMAT_LABELS: Record<DetectedFormat, string> = {
 	"iso-me-markdown": "MD",
 	owntracks: "OwnTracks",
 	overland: "Overland",
+	"google-timeline": "Google Timeline",
 	gpx: "GPX",
 	geojson: "GeoJSON",
 	"whereday-outings": "Outings",
@@ -30,6 +31,7 @@ const FORMAT_CLASSES: Record<DetectedFormat, string> = {
 	"iso-me-markdown": "iso-me-badge-md",
 	owntracks: "iso-me-badge-ot",
 	overland: "iso-me-badge-ol",
+	"google-timeline": "iso-me-badge-json",
 	gpx: "iso-me-badge-gpx",
 	geojson: "iso-me-badge-json",
 	"whereday-outings": "iso-me-badge-json",
@@ -105,7 +107,7 @@ export function computeStats(data: ExportShape): MapStats {
 	// Total distance (from clean points only)
 	let totalDistanceKm = 0;
 	const segments = trackSegments(points);
-	const cleanPoints = segments.reduce<LocationPoint[]>((all,segment) => all.concat(segment),[]);
+	const cleanPoints = segments.flat();
 	for (const segment of segments) for (let i = 1; i < segment.length; i++) {
 		totalDistanceKm += distanceBetween(segment[i - 1], segment[i]) / 1000;
 	}
