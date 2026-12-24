@@ -343,11 +343,15 @@ export class IsoMeSettingTab extends PluginSettingTab {
 
 	private redraw(): void {
 		if (requireApiVersion("1.13.0")) this.update();
-		else this.display();
+		else this.drawAll();
 	}
 
 	/** Obsidian before 1.13 only. */
 	display(): void {
+		this.drawAll();
+	}
+
+	private drawAll(): void {
 		this.containerEl.empty();
 		for (const group of this.getSettingDefinitions()) {
 			if (group.heading) new Setting(this.containerEl).setName(group.heading).setHeading().setClass("iso-me-section-header");
