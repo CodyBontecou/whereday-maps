@@ -28,7 +28,7 @@ import { computeStats, statsLine } from "./stats-bar";
 import { renderVisitMarkers, renderPlaceMarkers, buildVisitPopup, hiddenMarkers, NUMBERED_PLACES, PlaceMarker } from "./visits";
 import { renderPicker } from "./picker";
 import { quietStreets, resolveStyle } from "../look";
-import { dayPeriod, groupPlaces, kmLabel, mapPeriods, Period, Periods, periodTitle, Place, placeLabel, PlaceTime, placeTimes, plural, rangeTitle, spanLabel, visitsIn } from "../places";
+import { dayPeriod, daySpan, groupPlaces, kmLabel, mapPeriods, Period, Periods, periodTitle, Place, placeLabel, PlaceTime, placeTimes, plural, rangeTitle, spanLabel, visitsIn } from "../places";
 
 const isLarge = (data: ExportShape) => (data.visits?.length ?? 0) + (data.points?.length ?? 0) > 5000;
 const KEEP_GOING_KEY = "whereday-maps-keep-going-hidden";
@@ -417,7 +417,7 @@ export class MapRenderChild extends MarkdownRenderChild {
 	}
 
 	private places(data: ExportShape): Place[] {
-		if (this.grouped?.data !== data) this.grouped = { data, places: groupPlaces(data.visits ?? [], data.exportDate) };
+		if (this.grouped?.data !== data) this.grouped = { data, places: groupPlaces(data.visits ?? [], data.exportDate, daySpan(this.cfg.from, this.cfg.until)) };
 		return this.grouped.places;
 	}
 
