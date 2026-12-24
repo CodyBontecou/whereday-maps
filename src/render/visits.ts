@@ -135,7 +135,6 @@ export function renderVisitMarkers(
 	visits: Visit[],
 	color: (visit: Visit) => string,
 ): L.LatLngTuple[] {
-	if (visits.length > MANY_VISITS) return renderPlaces(target, visits, color);
 	const bounds: L.LatLngTuple[] = [];
 
 	// Compute duration range for dynamic sizing
