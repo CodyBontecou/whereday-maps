@@ -33,6 +33,9 @@ import { dayPeriod, groupPlaces, kmLabel, mapPeriods, Period, Periods, periodTit
 const isLarge = (data: ExportShape) => (data.visits?.length ?? 0) + (data.points?.length ?? 0) > 5000;
 const KEEP_GOING_KEY = "whereday-maps-keep-going-hidden";
 
+const isLarge = (data: ExportShape) => (data.visits?.length ?? 0) + (data.points?.length ?? 0) > 5000;
+const KEEP_GOING_KEY = "whereday-maps-keep-going-hidden";
+
 export class MapRenderChild extends MarkdownRenderChild {
 	private map: L.Map | null = null;
 	private widgetDispose: (() => void) | null = null;
