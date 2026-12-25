@@ -340,9 +340,9 @@ Open **Settings → Whereday Maps** to configure defaults.
 
 | Setting | Stored key | Default | Description |
 |---|---|---|---|
-| Tile provider | `tileProvider` | `none` | Local overlays only until you choose an online provider. |
-| Tile layer URL | `tileUrl` | empty | Leaflet tile URL template. Visible when provider is **Custom**. |
-| Tile attribution | `tileAttribution` | empty | HTML attribution shown in the map corner. Visible when provider is **Custom**. |
+| Tile provider | `tileProvider` | `osm` | Where street map tiles come from. Choose **None** to request no tiles. |
+| Tile layer URL | `tileUrl` | OpenStreetMap's | Leaflet tile URL template. Visible when provider is **Custom**. |
+| Tile attribution | `tileAttribution` | OpenStreetMap's | HTML attribution shown in the map corner. Visible when provider is **Custom**. |
 
 Available tile provider IDs:
 
@@ -353,11 +353,11 @@ Available tile provider IDs:
 | `carto-dark-matter` | CartoDB Dark Matter | Dark basemap. Needs an API key. |
 | `opentopomap` | OpenTopoMap | Topographic map. |
 | `esri-world-imagery` | Esri World Imagery | Satellite imagery. |
-| `osm` | OpenStreetMap | Street map from volunteer-run servers with usage limits. |
-| `none` | None (local overlays only, default) | New-install default. No tile requests; visits/routes on a neutral background. |
+| `osm` | OpenStreetMap (default) | Default for installs since 0.10.2. Street map from volunteer-run servers with usage limits. |
+| `none` | None (local overlays only) | No tile requests; visits/routes on a neutral background. |
 | `custom` | Custom | Use your own Leaflet tile URL and attribution. |
 
-Existing saved provider choices and custom URLs are preserved, including pre-dropdown installs whose provider is inferred from their saved URL. The one exception: the first time 0.8.0 loads, a saved CARTO preset without an API key is switched to OpenStreetMap, because CARTO now returns "API KEY REQUIRED" tiles. Custom CARTO URLs with a key are kept, and so is any provider you choose afterwards. `tile_provider: carto-…` inside a map block is not changed. Online providers remain subject to their access/usage policies; choose None or another authorized provider if yours is unavailable.
+Existing saved provider choices, including None, and custom URLs are preserved, including pre-dropdown installs whose provider is inferred from their saved URL. The one exception: the first time 0.8.0 loads, a saved CARTO preset without an API key is switched to OpenStreetMap, because CARTO now returns "API KEY REQUIRED" tiles. Custom CARTO URLs with a key are kept, and so is any provider you choose afterwards. `tile_provider: carto-…` inside a map block is not changed. Online providers remain subject to their access/usage policies; choose None or another authorized provider if yours is unavailable.
 
 Tile setting changes apply to newly rendered maps. Already-open notes may need to be reloaded. These defaults can be overridden per map block with `tile_provider`, `tile_url`, and `tile_attribution`.
 

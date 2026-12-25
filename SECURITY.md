@@ -10,14 +10,14 @@ last-updated: 2026-12-24
 
 Whereday Maps (formerly iso.me Maps) does not upload vault content or location exports. The plugin's network activity is loading map tiles from the selected tile provider. With OpenStreetMap, it also reads two of the tiles already on screen again, normally from the browser cache, to tell a real map from OpenStreetMap's “Access blocked” picture.
 
-New installs default to **None (local overlays only)**. Existing saved provider choices/URLs are preserved; there is no automatic online-provider replacement. The **Create sample note** command writes a map of invented places whose block asks for OpenStreetMap streets; **Insert Route Card** does the same for your own exports. With Tile provider set to **None (local overlays only)** or `tile_provider: none`, the plugin does not create a tile layer or request map tiles for that map. Existing saved URLs and a block's `tile_url` cannot override None; an explicit online `tile_provider` can. Selecting None does not erase previously saved tile URLs/credentials and does not affect already-rendered maps until they are reloaded. A data file opened from the file explorer uses the saved provider and is never written to. This is not a network-disable switch for Obsidian, other plugins, sync services, or links the user opens.
+Since 0.10.2, new installs default to **OpenStreetMap**, so opening a map requests tiles for the area it shows. From 0.8.0 to 0.10.1 the default was **None (local overlays only)**. Existing saved provider choices/URLs are preserved, including None; updating does not turn tiles on. The **Create sample note** command writes a map of invented places whose block asks for OpenStreetMap streets; **Insert Route Card** does the same for your own exports. With Tile provider set to **None (local overlays only)** or `tile_provider: none`, the plugin does not create a tile layer or request map tiles for that map. Existing saved URLs and a block's `tile_url` cannot override None; an explicit online `tile_provider` can. Selecting None does not erase previously saved tile URLs/credentials and does not affect already-rendered maps until they are reloaded. A data file opened from the file explorer uses the saved provider and is never written to. This is not a network-disable switch for Obsidian, other plugins, sync services, or links the user opens.
 
 | Host | Purpose | Data Sent | Direction |
 | --- | --- | --- | --- |
 | `*.basemaps.cartocdn.com` | Optional CartoDB Voyager/Positron/Dark Matter map tiles | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
 | `*.tile.opentopomap.org` | Optional OpenTopoMap map tiles | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
 | `server.arcgisonline.com` | Optional Esri World Imagery map tiles | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
-| `*.tile.openstreetmap.org` | Optional OpenStreetMap map tiles | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
+| `tile.openstreetmap.org` | OpenStreetMap map tiles (default) | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
 | User-configured custom tile host | Optional custom map tiles if the user chooses the Custom tile provider | Tile coordinates in the URL, IP address, user agent/referrer headers set by the runtime; no vault file contents | outbound/inbound |
 
 Map attribution from settings or a note is reduced to text and `http(s)` links before display, so it cannot run code.
@@ -41,7 +41,7 @@ Map attribution from settings or a note is reduced to text and `http(s)` links b
 | CartoDB basemaps | Optional map tile rendering | Tile coordinates and standard request metadata only |
 | OpenTopoMap | Optional map tile rendering | Tile coordinates and standard request metadata only |
 | Esri World Imagery | Optional satellite tile rendering | Tile coordinates and standard request metadata only |
-| OpenStreetMap tile servers | Optional map tile rendering | Tile coordinates and standard request metadata only |
+| OpenStreetMap tile servers | Default map tile rendering | Tile coordinates and standard request metadata only |
 | Custom tile provider | Optional user-specified map tile rendering | Determined by the user's configured tile URL; the plugin does not append vault contents |
 
 ## Permissions

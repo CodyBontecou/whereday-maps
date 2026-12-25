@@ -73,14 +73,14 @@ export const TILE_PROVIDERS: TileProviderPreset[] = [
 	},
 	{
 		id: "osm",
-		label: "OpenStreetMap",
+		label: "OpenStreetMap (default)",
 		url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 		attribution: OSM_ATTR,
 		note: "Street map from OpenStreetMap's volunteer-run servers, which have usage limits.",
 	},
 	{
 		id: "none",
-		label: "None (local overlays only, default)",
+		label: "None (local overlays only)",
 		url: "",
 		attribution: "",
 		note: "Draw visits and routes on a neutral background without requesting map tiles. An explicit per-map provider can turn tiles back on.",
@@ -126,11 +126,11 @@ export const OLD_MARKER_COLOR = "#2dd4bf";
 export const OLD_ROUTE_COLOR = "#2563eb";
 
 // Keep the legacy URL recognizable without silently changing saved providers.
-// New installs start without external tile requests; provider access policies
-// can change independently of the plugin (Carto may require an API key).
+// Provider access policies can change independently of the plugin (Carto may
+// require an API key).
 export const LEGACY_OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
-const DEFAULT_PROVIDER = TILE_PROVIDERS.find((provider) => provider.id === "none")!;
+const DEFAULT_PROVIDER = TILE_PROVIDERS.find((provider) => provider.id === "osm")!;
 
 export const DEFAULT_SETTINGS: IsoMeSettings = {
 	tileProvider: DEFAULT_PROVIDER.id,

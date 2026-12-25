@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-whereday-maps",
-	"version": "0.10.1",
+	"version": "0.10.2",
 	"description": "Obsidian plugin that renders Leaflet maps inline from Whereday (formerly iso.me) location exports.",
 	"repository": {
 		"type": "git",
