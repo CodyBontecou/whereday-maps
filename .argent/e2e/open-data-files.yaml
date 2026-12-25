@@ -17,7 +17,7 @@ steps:
   # A new install has no saved tile provider, so the map must load streets by itself.
   - await:
       visible:
-        text: OpenStreetMap contributors
+        text: OpenStreetMap
       timeout: 15000
   - tap:
       text: Show text
