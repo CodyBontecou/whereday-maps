@@ -4,7 +4,7 @@ See where you've been, inside your notes. Whereday Maps turns location exports i
 
 ![A day of visits and routes on a street map, inside an Obsidian note](docs/images/map.jpg)
 
-Everything is read from files already in your vault. The only network requests are for map tiles, and those are off until you choose a map style or add a block that names one.
+Everything is read from files already in your vault. The only network requests are for map tiles, which come from OpenStreetMap unless you choose another provider or turn them off.
 
 ## Quick start
 
@@ -18,7 +18,7 @@ source: exports
 ```
 ````
 
-For a street map behind your visits, choose a **Tile provider** in **Settings → Whereday Maps**.
+Streets come from OpenStreetMap. To change or turn them off, use **Tile provider** in **Settings → Whereday Maps**. If you installed the plugin before 0.10.2 and see dots without streets, choose **OpenStreetMap** there.
 
 No export yet? Run **Create sample note** from the command palette. It adds a `Whereday sample` folder with a note of maps and figures, made from invented visits in San Francisco. Its map loads streets from OpenStreetMap.
 
@@ -68,7 +68,7 @@ Obsidian normally hides files it can't open. With this plugin on, JSON, GeoJSON,
 - [More block examples](examples/usage-examples.md)
 - [Privacy and security](SECURITY.md)
 
-Your export files stay in your vault. With a map style on, its provider sees which map areas you view. Set `tile_provider: none` to turn tiles off for one map.
+Your export files stay in your vault. The tile provider, OpenStreetMap by default, sees which map areas you view. To load no tiles, set **Tile provider** to **None**, or add `tile_provider: none` to one map.
 
 Requires Obsidian 1.12 or newer. The plugin was called iso.me Maps until 2026: its plugin ID is still `iso-me-maps`, and old `iso-me` blocks keep working.
 

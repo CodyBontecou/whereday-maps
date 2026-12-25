@@ -273,7 +273,9 @@ export class MapRenderChild extends MarkdownRenderChild {
 			mapEl.addClass("iso-me-map-offline");
 			const notice = this.containerEl.createDiv({
 				cls: "iso-me-basemap-notice",
-				text: "Basemap off · No map tile requests. Visits and routes remain visible.",
+				text: this.cfg.tile_provider
+					? "Streets are off for this map. No map tiles are requested."
+					: "Streets are off. To show them, choose a tile provider in the settings for Whereday Maps.",
 			});
 			notice.setAttribute("role", "note");
 			mapEl.before(notice);

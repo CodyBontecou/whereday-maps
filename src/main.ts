@@ -84,19 +84,23 @@ export default class IsoMeMapsPlugin extends Plugin {
 
 	async loadSettings(): Promise<void> {
 		const data = (await this.loadData()) as Partial<IsoMeSettings> | null;
-		this.settings = { ...DEFAULT_SETTINGS, ...(data ?? {}) };
+		const fresh = !data || Object.keys(data).length === 0;
+		// An existing install without a saved URL must not pick up the default provider's.
+		this.settings = { ...DEFAULT_SETTINGS, ...(fresh ? {} : { tileUrl: "", tileAttribution: "" }), ...(data ?? {}) };
 		let dirty = false;
 		const hasSavedUrl = typeof data?.tileUrl === "string" && data.tileUrl.trim().length > 0;
-		// Fresh installs stay local. Older installs without a provider retain the
-		// provider implied by their URL, including OSM on mobile and custom hosts.
+		// Fresh installs use the default street map. Older installs without a provider
+		// retain the one implied by their URL, including custom hosts, or stay local.
 		// Do not replace a user's network/privacy choice with the new default.
-		if (!isTileProviderId(data?.tileProvider)) {
+		if (fresh) {
+			dirty = true;
+		} else if (!isTileProviderId(data?.tileProvider)) {
 			const match = hasSavedUrl ? findProviderByUrl(this.settings.tileUrl) : undefined;
 			this.settings.tileProvider = match ? match.id : hasSavedUrl ? "custom" : "none";
 			dirty = true;
 		}
 		// Some saved settings name a preset without storing its URL. Restore that
-		// preset, not the empty URL of the new local-only default.
+		// preset, not the URL of the default provider.
 		if (this.settings.tileProvider !== "none" && this.settings.tileProvider !== "custom" && !hasSavedUrl) {
 			const preset = getProvider(this.settings.tileProvider);
 			this.settings.tileUrl = preset.url;

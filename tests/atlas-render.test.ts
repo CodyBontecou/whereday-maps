@@ -28,7 +28,7 @@ const fixture = JSON.stringify({ visits: [
 test('all atlas panels integrate with map focus, safe link opening, density and cursor, with no tile requests', async () => {
   const restore = windowHost(), parent = new Element('div'), opened: string[] = [];
   const app = { vault: { adapter: { stat: async () => ({ type: 'file' }), read: async () => fixture } }, workspace: { openLinkText: async (target: string) => { opened.push(target); } } } as unknown as App;
-  const renderer = new MapRenderChild(parent as unknown as HTMLElement, app, DEFAULT_SETTINGS, { source: 'archive.json', date: '2026-05-04', show_routes: false, show_timeline: true, on_this_day: true, place_links: true, show_dashboard: true, playback: true, heatmap: true }, { sourcePath: 'Daily/2026-05-04.md' } as MarkdownPostProcessorContext);
+  const renderer = new MapRenderChild(parent as unknown as HTMLElement, app, { ...DEFAULT_SETTINGS, tileProvider: 'none' }, { source: 'archive.json', date: '2026-05-04', show_routes: false, show_timeline: true, on_this_day: true, place_links: true, show_dashboard: true, playback: true, heatmap: true }, { sourcePath: 'Daily/2026-05-04.md' } as MarkdownPostProcessorContext);
   maps.length = 0; markers.length = 0; tileRequests.length = 0;
   try {
     renderer.onload(); await settle();

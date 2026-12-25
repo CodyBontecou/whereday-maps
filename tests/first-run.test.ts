@@ -10,20 +10,33 @@ import { savedData, setPluginData } from './host/obsidian';
 
 const plugin = () => new WheredayPlugin({ workspace: { onLayoutReady() {} } } as unknown as App, { id: 'iso-me-maps' } as PluginManifest);
 
-test('fresh and empty installs default to local overlays, with no tile factory calls', async () => {
+test('fresh installs load OpenStreetMap streets, and save that choice', async () => {
   for (const data of [null, {}]) {
     setPluginData(data);
     const instance = plugin();
     await instance.loadSettings();
-    assert.equal(instance.settings.tileProvider, 'none');
-    assert.equal(instance.settings.tileUrl, '');
+    assert.equal(instance.settings.tileProvider, 'osm');
+    const config = resolveTileLayer(instance.settings);
+    assert.equal(config.enabled, true);
+    assert.equal(config.url, getProvider('osm').url);
+    assert.match(config.attribution, /OpenStreetMap/);
+    assert.equal(resolveTileLayer(instance.settings, { tile_provider: 'none' }).enabled, false);
+  }
+  assert.equal(DEFAULT_SETTINGS.tileProvider, 'osm');
+});
+
+test('updating never turns tiles on: None, unnamed and URL-less custom installs make no tile requests', async () => {
+  for (const data of [{ tileProvider: 'none', tileUrl: '' }, { tileProvider: 'none' }, { exportsFolder: 'exports' }, { tileProvider: 'custom' }, { tileUrl: '' }]) {
+    setPluginData(data);
+    const instance = plugin();
+    await instance.loadSettings();
+    assert.notEqual(instance.settings.tileProvider, 'osm');
     tileRequests.length = 0;
     const config = resolveTileLayer(instance.settings);
     assert.equal(config.enabled, false);
     addBasemap({} as Map, config);
     assert.equal(tileRequests.length, 0);
   }
-  assert.equal(DEFAULT_SETTINGS.tileProvider, 'none');
 });
 
 test('all explicitly saved presets and URLs survive new local-only defaults', async () => {
@@ -80,7 +93,7 @@ test('the Carto switch runs once and never touches a keyed custom URL', async ()
 });
 
 test('empty custom configuration stays tile-free, while explicit custom URL overrides work', () => {
-  assert.equal(resolveTileLayer({ ...DEFAULT_SETTINGS, tileProvider: 'custom' }).enabled, false);
+  assert.equal(resolveTileLayer({ ...DEFAULT_SETTINGS, tileProvider: 'custom', tileUrl: '' }).enabled, false);
   const config = resolveTileLayer(DEFAULT_SETTINGS, { tile_provider: 'custom', tile_url: 'https://example.invalid/{z}/{x}/{y}', tile_attribution: 'Synthetic provider' });
   assert.equal(config.enabled, true);
   assert.equal(config.url, 'https://example.invalid/{z}/{x}/{y}');
